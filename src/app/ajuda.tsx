@@ -1,420 +1,597 @@
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  Image,
-  TouchableOpacity,
-  ScrollView,
   StyleSheet,
+  Text,
+  View,
+  TextInput,
+  TouchableOpacity,
+  Image,
   SafeAreaView,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
   Alert,
+  Modal,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
-export default function AjudaContatoScreen() {
-  const [nomeTrabalhe, setNomeTrabalhe] = useState('');
-  const [emailTrabalhe, setEmailTrabalhe] = useState('');
-  const [msgTrabalhe, setMsgTrabalhe] = useState('');
+export default function ContactSupportScreen() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
 
-  const [nomeContato, setNomeContato] = useState('');
-  const [emailContato, setEmailContato] = useState('');
-  const [msgContato, setMsgContato] = useState('');
-
-  const faqs = [
-    {
-      pergunta: 'Como faço para alterar meu plano?',
-      rota: '/alteraplano' as const,
-    },
-    {
-      pergunta: 'Como funciona a revisão do dia?',
-      rota: '/areadoaluno' as const,
-    },
-    {
-      pergunta: 'Posso cancelar meu plano?',
-      rota: '/cancelamento' as const,
-    },
-    {
-      pergunta: 'Como acompanho meus pagamentos?',
-      rota: '/assinatura' as const,
-    },
-  ];
-
-  const handleEnviarCandidatura = () => {
-    if (!nomeTrabalhe.trim() || !emailTrabalhe.trim()) {
-      Alert.alert('Atenção', 'Preencha seu nome e e-mail para enviar a candidatura.');
-      return;
-    }
-    Alert.alert('Candidatura enviada', 'Recebemos seus dados para análise da equipe.');
-    setNomeTrabalhe('');
-    setEmailTrabalhe('');
-    setMsgTrabalhe('');
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
   };
 
-  const handleEnviarMensagem = () => {
-    if (!nomeContato.trim() || !emailContato.trim() || !msgContato.trim()) {
-      Alert.alert('Atenção', 'Preencha nome, e-mail e mensagem antes de enviar.');
+  const handleSendMessage = () => {
+    if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
+      Alert.alert(
+        'Campos obrigatórios',
+        'Por favor, preencha seu nome, e-mail, assunto e mensagem.'
+      );
       return;
     }
-    Alert.alert('Mensagem enviada', 'Nossa equipe responderá em até 24h úteis.');
-    setNomeContato('');
-    setEmailContato('');
-    setMsgContato('');
+
+    if (!agreed) {
+      Alert.alert(
+        'Confirmação necessária',
+        'Marque a caixa confirmando que entende que o atendimento é realizado pela equipe.'
+      );
+      return;
+    }
+
+    Alert.alert(
+      'Mensagem enviada',
+      'Recebemos sua mensagem e nossa equipe entrará em contato em breve.',
+      [
+        {
+          text: 'OK',
+          onPress: () => {
+            setName('');
+            setEmail('');
+            setSubject('');
+            setMessage('');
+            setAgreed(false);
+          },
+        },
+      ]
+    );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header Topo */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
-          <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
-          <Ionicons name="menu" size={24} color="#FFF" />
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Voltar */}
+      {/* Top Bar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={() => router.push('/' as any)} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
         <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => (router.canGoBack() ? router.back() : router.push('/assinatura'))}
+          style={styles.menuButton}
+          onPress={() => setMenuAberto(true)}
           activeOpacity={0.7}
         >
-          <Ionicons name="arrow-back" size={16} color="#7C3AED" />
-          <Text style={styles.backText}>Minha conta</Text>
-        </TouchableOpacity>
-
-        {/* Título */}
-        <Text style={styles.title}>Como podemos ajudar hoje?</Text>
-
-        {/* Card 1: Trabalhe conosco */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Trabalhe conosco</Text>
-          <Text style={styles.cardDesc}>
-            Se você deseja se candidatar a uma vaga, informe seus dados e o cargo de seu interesse.
-          </Text>
-
-          <Text style={styles.label}>Nome completo</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Seu nome"
-            value={nomeTrabalhe}
-            onChangeText={setNomeTrabalhe}
-          />
-
-          <Text style={styles.label}>E-mail</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="seu@email.com"
-            value={emailTrabalhe}
-            onChangeText={setEmailTrabalhe}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-
-          <Text style={styles.label}>Área de interesse</Text>
-          <TouchableOpacity
-            style={styles.selectBox}
-            onPress={() =>
-              Alert.alert('Área de interesse', 'Suporte, Atendimento ou Operação RiseFit.')
-            }
-            activeOpacity={0.7}
-          >
-            <Text style={styles.placeholderText}>Selecione uma área</Text>
-            <Ionicons name="chevron-down" size={18} color="#6B7280" />
-          </TouchableOpacity>
-
-          <Text style={styles.label}>Mensagem</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="Fale sobre sua experiência ou cargo de interesse"
-            value={msgTrabalhe}
-            onChangeText={setMsgTrabalhe}
-            multiline
-          />
-
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={handleEnviarCandidatura}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.primaryButtonText}>Enviar candidatura</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.noteText}>
-            Acompanhe o status da sua candidatura diretamente com nossa equipe após o envio.
-          </Text>
-        </View>
-
-        {/* Card 2: Contato */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Contato</Text>
-          <Text style={styles.cardDesc}>
-            Envie uma mensagem para a equipe responsável por solicitações e dúvidas da conta.
-          </Text>
-
-          <Text style={styles.label}>Nome completo</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Seu nome"
-            value={nomeContato}
-            onChangeText={setNomeContato}
-          />
-
-          <Text style={styles.label}>E-mail</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="seu@email.com"
-            value={emailContato}
-            onChangeText={setEmailContato}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
-
-          <Text style={styles.label}>Assunto</Text>
-          <TouchableOpacity
-            style={styles.selectBox}
-            onPress={() =>
-              Alert.alert('Assunto', 'Dúvida sobre assinatura, pagamento, treino ou conta.')
-            }
-            activeOpacity={0.7}
-          >
-            <Text style={styles.placeholderText}>Selecione um assunto</Text>
-            <Ionicons name="chevron-down" size={18} color="#6B7280" />
-          </TouchableOpacity>
-
-          <Text style={styles.label}>Mensagem</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="Descreva sua dúvida ou solicitação"
-            value={msgContato}
-            onChangeText={setMsgContato}
-            multiline
-          />
-
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={handleEnviarMensagem}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.primaryButtonText}>Enviar mensagem</Text>
-          </TouchableOpacity>
-
-          <View style={styles.infoBox}>
-            <Text style={styles.infoTitle}>Informações de atendimento</Text>
-            <Text style={styles.infoText}>Atendimento das 8h às 18h (segunda a sexta).</Text>
-            <Text style={styles.infoText}>Tempo médio de retorno: até 24h úteis.</Text>
-          </View>
-        </View>
-
-        {/* Card 3: Central de ajuda */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Central de ajuda</Text>
-          <Text style={styles.cardDesc}>
-            Encontre respostas rápidas sobre os principais recursos da sua conta RiseFit.
-          </Text>
-
-          <TouchableOpacity
-            style={styles.helpItem}
-            onPress={() => router.push('/alteraplano')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconBadge}>
-              <Ionicons name="card-outline" size={18} color="#FFF" />
-            </View>
-            <View style={styles.helpTextGroup}>
-              <Text style={styles.helpTitle}>Planos e assinaturas</Text>
-              <Text style={styles.helpDesc}>Detalhes sobre planos, renovação, upgrades e benefícios.</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.helpItem}
-            onPress={() => router.push('/assinatura')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconBadge}>
-              <Ionicons name="wallet-outline" size={18} color="#FFF" />
-            </View>
-            <View style={styles.helpTextGroup}>
-              <Text style={styles.helpTitle}>Pagamentos e cobranças</Text>
-              <Text style={styles.helpDesc}>Dúvidas sobre cobranças, métodos de pagamento e recibos.</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.helpItem}
-            onPress={() => router.push('/assinatura')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconBadge}>
-              <Ionicons name="shield-checkmark-outline" size={18} color="#FFF" />
-            </View>
-            <View style={styles.helpTextGroup}>
-              <Text style={styles.helpTitle}>Privacidade e dados</Text>
-              <Text style={styles.helpDesc}>Saiba como tratamos os seus dados pessoais e de saúde.</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.helpItem}
-            onPress={() => router.push('/areadoaluno')}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconBadge}>
-              <MaterialCommunityIcons name="dumbbell" size={18} color="#FFF" />
-            </View>
-            <View style={styles.helpTextGroup}>
-              <Text style={styles.helpTitle}>Treinos físicos e progresso</Text>
-              <Text style={styles.helpDesc}>Veja como acompanhar treinos, metas e evolução no app.</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Card 4: Perguntas frequentes */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Perguntas frequentes</Text>
-          <Text style={styles.cardDesc}>
-            Respostas diretas para dúvidas comuns sobre conta, planos e suporte.
-          </Text>
-
-          {faqs.map((item, idx) => (
-            <TouchableOpacity
-              key={idx}
-              style={styles.faqRow}
-              onPress={() => router.push(item.rota)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.faqText}>{item.pergunta}</Text>
-              <Ionicons name="chevron-down" size={18} color="#6B7280" />
-            </TouchableOpacity>
-          ))}
-        </View>
-      </ScrollView>
-
-      {/* Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
-          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos')} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno')} activeOpacity={0.7}>
-          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
-          <Ionicons name="person-outline" size={22} color="#8E8E93" />
+          <Feather name="menu" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
+
+      {/* Main Content */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoiding}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Botão Voltar */}
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/' as any);
+              }
+            }}
+            activeOpacity={0.7}
+          >
+            <Feather name="arrow-left" size={18} color="#7c3aed" />
+            <Text style={styles.backText}>Voltar</Text>
+          </TouchableOpacity>
+
+          <Text style={styles.title}>Fale com a equipe</Text>
+          <Text style={styles.subtitle}>
+            Envie sua mensagem e nossa equipe responderá pelos canais oficiais.
+          </Text>
+
+          {/* Card: Envie sua mensagem */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Envie sua mensagem</Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Nome completo</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Digite seu nome completo"
+                placeholderTextColor="#9ca3af"
+                value={name}
+                onChangeText={setName}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>E-mail</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Digite seu e-mail"
+                placeholderTextColor="#9ca3af"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={setEmail}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Assunto</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex.: dúvida sobre treino, plano ou conta"
+                placeholderTextColor="#9ca3af"
+                value={subject}
+                onChangeText={setSubject}
+              />
+            </View>
+
+            <View style={styles.inputGroupLast}>
+              <Text style={styles.label}>Mensagem</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Escreva como podemos ajudar..."
+                placeholderTextColor="#9ca3af"
+                multiline
+                numberOfLines={4}
+                textAlignVertical="top"
+                value={message}
+                onChangeText={setMessage}
+              />
+            </View>
+          </View>
+
+          {/* Card: Atendimento */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Atendimento</Text>
+
+            <Text style={styles.infoTitle}>Atendimento ao aluno</Text>
+            <Text style={styles.infoSubtitle}>
+              O suporte funciona em dias úteis e horários definidos pela academia.
+            </Text>
+
+            <Text style={styles.helperText}>
+              Os dados enviados neste formulário são usados apenas para responder sua solicitação.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.checkboxRow}
+              onPress={() => setAgreed(!agreed)}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
+                {agreed && <Feather name="check" size={14} color="#ffffff" />}
+              </View>
+              <Text style={styles.checkboxText}>
+                Entendo que o atendimento é realizado pela equipe e que os prazos e condições de retorno podem variar conforme a demanda.
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Botão Enviar */}
+          <TouchableOpacity
+            style={styles.submitButton}
+            onPress={handleSendMessage}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.submitButtonText}>Enviar mensagem</Text>
+          </TouchableOpacity>
+
+          {/* Botão Secundário */}
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/' as any);
+              }
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.secondaryButtonText}>Voltar</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {/* Bottom Navigation Bar */}
+      <View style={styles.bottomNav}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/areadoaluno' as any)}
+          activeOpacity={0.7}
+        >
+          <Feather name="home" size={22} color="#8b5cf6" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/equipamentos' as any)}
+          activeOpacity={0.7}
+        >
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/explore' as any)}
+          activeOpacity={0.7}
+        >
+          <Feather name="bar-chart-2" size={22} color="#9ca3af" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/editarcontato' as any)}
+          activeOpacity={0.7}
+        >
+          <Feather name="user" size={22} color="#9ca3af" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Explorar */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Mais vendidos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Categorias */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Roupas</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Suplementos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Acessórios</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Calçados</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Configurações */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/acessesuaconta')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Faça seu login</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/ajuda')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Contato</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/assinatura')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Minha conta</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
-  header: {
-    backgroundColor: '#0F0F14',
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#0d0914',
+  },
+  topBar: {
+    backgroundColor: '#0d0914',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 14,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
   },
-  logoImage: { width: 90, height: 28 },
-  content: { padding: 20, paddingBottom: 40 },
-  backButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  backText: { color: '#7C3AED', marginLeft: 4, fontWeight: '600' },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#111827', marginBottom: 18 },
-  card: {
-    backgroundColor: '#FFF',
-    borderRadius: 16,
-    padding: 18,
+  topLogo: {
+    width: 110,
+    height: 26,
+  },
+  menuButton: {
+    padding: 4,
+  },
+  keyboardAvoiding: {
+    flex: 1,
+    backgroundColor: '#f3f4f6',
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 28,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
+    gap: 6,
   },
-  cardTitle: { fontSize: 17, fontWeight: 'bold', color: '#111827', marginBottom: 6 },
-  cardDesc: { fontSize: 12, color: '#6B7280', lineHeight: 17, marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 6 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 13,
+  backText: {
+    color: '#7c3aed',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
     color: '#111827',
-    marginBottom: 12,
-  },
-  textArea: { height: 84, textAlignVertical: 'top' },
-  selectBox: {
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  placeholderText: { fontSize: 13, color: '#9CA3AF' },
-  primaryButton: {
-    backgroundColor: '#7C3AED',
-    paddingVertical: 13,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  primaryButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 14 },
-  noteText: { fontSize: 11, color: '#9CA3AF', marginTop: 10, lineHeight: 15 },
-  infoBox: {
-    backgroundColor: '#F5F3FF',
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 14,
-  },
-  infoTitle: { fontSize: 13, fontWeight: 'bold', color: '#111827', marginBottom: 4 },
-  infoText: { fontSize: 12, color: '#4B5563', lineHeight: 17 },
-  helpItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#F9FAFB',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 10,
-  },
-  iconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    backgroundColor: '#7C3AED',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  helpTextGroup: { flex: 1 },
-  helpTitle: { fontSize: 14, fontWeight: 'bold', color: '#111827' },
-  helpDesc: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 16 },
-  faqRow: {
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: 8,
   },
-  faqText: { fontSize: 13, color: '#374151', fontWeight: '500', flex: 1, marginRight: 8 },
+  subtitle: {
+    fontSize: 15,
+    color: '#6b7280',
+    lineHeight: 22,
+    marginBottom: 22,
+  },
+  card: {
+    backgroundColor: '#ffffff',
+    borderRadius: 18,
+    padding: 20,
+    marginBottom: 18,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+    marginBottom: 18,
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  inputGroupLast: {
+    marginBottom: 4,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#111827',
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 10,
+    backgroundColor: '#ffffff',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    color: '#111827',
+  },
+  textArea: {
+    minHeight: 108,
+    paddingTop: 12,
+  },
+  infoTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#111827',
+    marginBottom: 4,
+  },
+  infoSubtitle: {
+    fontSize: 13,
+    color: '#6b7280',
+    lineHeight: 19,
+    marginBottom: 16,
+  },
+  helperText: {
+    fontSize: 12,
+    color: '#9ca3af',
+    lineHeight: 17,
+    marginBottom: 18,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#d1d5db',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  checkboxChecked: {
+    backgroundColor: '#7c3aed',
+    borderColor: '#7c3aed',
+  },
+  checkboxText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#4b5563',
+    lineHeight: 19,
+  },
+  submitButton: {
+    backgroundColor: '#7c3aed',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  submitButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  secondaryButton: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    paddingVertical: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: {
+    color: '#111827',
+    fontSize: 15,
+    fontWeight: '700',
+  },
   bottomNav: {
-    backgroundColor: '#0F0F14',
+    backgroundColor: '#0b0c10',
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 12,
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#1f2937',
+  },
+  navItem: {
+    padding: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

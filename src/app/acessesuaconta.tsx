@@ -1,44 +1,39 @@
-import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import {
-  View,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
+  View,
 } from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-
-function RiseFitLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const isSm = size === 'sm';
-  return (
-    <View style={styles.logoRow}>
-      <View style={[styles.logoIconBox, isSm && styles.logoIconBoxSm]}>
-        <Text style={[styles.logoIconText, isSm && styles.logoIconTextSm]}>R</Text>
-      </View>
-      <Text style={[styles.logoRise, isSm && styles.logoTextSm]}>Rise</Text>
-      <Text style={[styles.logoFit, isSm && styles.logoTextSm]}>Fit</Text>
-    </View>
-  );
-}
 
 export default function AcesseSuaContaScreen() {
   const [identificador, setIdentificador] = useState('');
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [lembrarAcesso, setLembrarAcesso] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
+  };
 
   const handleEntrar = () => {
     if (!identificador.trim() || !senha.trim()) {
       Alert.alert('Atenção', 'Preencha seu e-mail ou CPF e sua senha para entrar.');
       return;
     }
-    router.replace('/areadoaluno');
+    router.replace('/');
   };
 
   return (
@@ -46,10 +41,14 @@ export default function AcesseSuaContaScreen() {
       {/* Barra superior */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
-          <RiseFitLogo size="sm" />
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => router.push('/ajuda')}
+          onPress={() => setMenuAberto(true)}
           style={styles.menuButton}
           activeOpacity={0.7}
         >
@@ -68,7 +67,11 @@ export default function AcesseSuaContaScreen() {
         >
           <View style={styles.formContainer}>
             <View style={styles.brandHeader}>
-              <RiseFitLogo size="md" />
+              <Image
+                source={require('../../assets/riseroxo.png')}
+                style={styles.brandLogo}
+                resizeMode="contain"
+              />
             </View>
 
             <Text style={styles.title}>Acesse sua conta</Text>
@@ -185,12 +188,128 @@ export default function AcesseSuaContaScreen() {
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.bottomTab}
-          onPress={() => router.push('/areadoaluno')}
+          onPress={() => router.push('/')}
           activeOpacity={0.7}
         >
           <Ionicons name="person-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Explorar */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Mais vendidos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Categorias */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Roupas</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Suplementos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Acessórios</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Calçados</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Configurações */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/acessesuaconta')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Faça seu login</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/ajuda')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Contato</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/assinatura')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Minha conta</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -211,6 +330,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  topLogo: {
+    width: 110,
+    height: 26,
+  },
   menuButton: {
     padding: 4,
   },
@@ -229,50 +352,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoIconBox: {
-    width: 34,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#6D28D9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-  },
-  logoIconBoxSm: {
-    width: 24,
-    height: 22,
-    borderRadius: 6,
-    marginRight: 5,
-  },
-  logoIconText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 18,
-    fontStyle: 'italic',
-  },
-  logoIconTextSm: {
-    fontSize: 13,
-  },
-  logoRise: {
-    color: '#6D28D9',
-    fontWeight: '900',
-    fontSize: 28,
-    fontStyle: 'italic',
-    letterSpacing: -0.5,
-  },
-  logoFit: {
-    color: '#111827',
-    fontWeight: '900',
-    fontSize: 28,
-    fontStyle: 'italic',
-    letterSpacing: -0.5,
-  },
-  logoTextSm: {
-    fontSize: 17,
+  brandLogo: {
+    width: 210,
+    height: 54,
   },
   title: {
     fontSize: 28,
@@ -393,5 +475,43 @@ const styles = StyleSheet.create({
   },
   bottomTab: {
     padding: 8,
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

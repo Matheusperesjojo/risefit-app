@@ -8,13 +8,22 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Alert,
+  Modal,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function MeuCarrinhoScreen() {
   const [qtdCoqueteleira, setQtdCoqueteleira] = useState(1);
   const [qtdCamiseta, setQtdCamiseta] = useState(1);
   const [cep, setCep] = useState('');
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
+  };
 
   const precoCoqueteleira = 31.97;
   const precoCamiseta = 28.90;
@@ -24,28 +33,36 @@ export default function MeuCarrinhoScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
-        <Ionicons name="menu" size={24} color="#FFF" />
+        <TouchableOpacity onPress={() => router.push('/' as any)} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => setMenuAberto(true)} activeOpacity={0.7}>
+          <Ionicons name="menu" size={24} color="#FFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Voltar */}
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.push('/equipamentos' as any)}
+          activeOpacity={0.7}
+        >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
           <Text style={styles.backText}>Loja</Text>
         </TouchableOpacity>
 
-        {/* Título */}
         <Text style={styles.title}>Meu carrinho</Text>
         <Text style={styles.subtitle}>
           Confira os produtos e as quantidades antes de continuar.
         </Text>
 
-        {/* Card 1: Produtos selecionados */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Produtos selecionados</Text>
 
-          {/* Produto 1 */}
           <View style={styles.productItem}>
             <View style={styles.productThumbPlaceholder}>
               <MaterialCommunityIcons name="cup" size={24} color="#6B7280" />
@@ -78,7 +95,6 @@ export default function MeuCarrinhoScreen() {
 
           <View style={styles.divider} />
 
-          {/* Produto 2 */}
           <View style={styles.productItem}>
             <View style={styles.productThumbPlaceholder}>
               <Ionicons name="shirt-outline" size={24} color="#6B7280" />
@@ -107,12 +123,15 @@ export default function MeuCarrinhoScreen() {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.continueShopping}>
+          <TouchableOpacity
+            style={styles.continueShopping}
+            onPress={() => router.push('/equipamentos' as any)}
+            activeOpacity={0.7}
+          >
             <Text style={styles.continueShoppingText}>Continuar comprando {'>'}</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Card 2: Calcular frete */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Calcular frete</Text>
 
@@ -125,7 +144,11 @@ export default function MeuCarrinhoScreen() {
             keyboardType="numeric"
           />
 
-          <TouchableOpacity style={styles.primaryButton}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => Alert.alert('Frete', 'Consulta de frete em validação.')}
+            activeOpacity={0.85}
+          >
             <Text style={styles.primaryButtonText}>Calcular</Text>
           </TouchableOpacity>
 
@@ -134,7 +157,6 @@ export default function MeuCarrinhoScreen() {
           </Text>
         </View>
 
-        {/* Card 3: Resumo da compra */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Resumo da compra</Text>
 
@@ -155,19 +177,155 @@ export default function MeuCarrinhoScreen() {
           </Text>
         </View>
 
-        {/* Botão Final */}
-        <TouchableOpacity style={styles.primaryButton}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => router.push('/pagamento' as any)}
+          activeOpacity={0.85}
+        >
           <Text style={styles.primaryButtonText}>Continuar para entrega e pagamento</Text>
         </TouchableOpacity>
       </ScrollView>
 
       {/* Bottom Nav */}
       <View style={styles.bottomNav}>
-        <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        <TouchableOpacity
+          onPress={() => router.push('/areadoaluno' as any)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => router.push('/equipamentos' as any)}
+          activeOpacity={0.7}
+        >
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => router.push('/explore' as any)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => router.push('/editarcontato' as any)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Mais vendidos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Roupas</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Suplementos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Acessórios</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Calçados</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/acessesuaconta')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Faça seu login</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/ajuda')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Contato</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/assinatura')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Minha conta</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -182,7 +340,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  logoImage: { width: 90, height: 28 },
+  logoImage: { width: 110, height: 26 },
   content: { padding: 20, paddingBottom: 40 },
   backButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   backText: { color: '#7C3AED', marginLeft: 4, fontWeight: '600' },
@@ -258,5 +416,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingVertical: 12,
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

@@ -1,168 +1,300 @@
-import React, { useRef, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import {
+  Alert,
+  Image,
+  Modal,
+  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
-  View,
-  Image,
   TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  StatusBar,
-  LayoutChangeEvent,
+  View,
 } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
-interface CookieSection {
-  id: string;
-  anchorLabel: string;
-  heading: string;
-  body: string;
-}
+export default function PoliticaCookiesScreen() {
+  const [menuAberto, setMenuAberto] = useState(false);
 
-const COOKIE_SECTIONS: CookieSection[] = [
-  {
-    id: 'sec-1',
-    anchorLabel: '1. O que são cookies',
-    heading: '1. O que são cookies',
-    body: 'Cookies são pequenos registros que um site pode armazenar no navegador para reconhecer informações de navegação. Tecnologias semelhantes também devem ser consideradas na revisão desta página.',
-  },
-  {
-    id: 'sec-2',
-    anchorLabel: '2. Categorias de uso',
-    heading: '2. Categorias de uso',
-    body: 'As categorias a revisar incluem recursos necessários ao funcionamento, preferências, métricas de uso e comunicações ou publicidade, quando existentes. A presença de uma categoria na estrutura não significa que ela já esteja utilizada pela RiseFit.',
-  },
-  {
-    id: 'sec-3',
-    anchorLabel: '3. Inventário a validar',
-    heading: '3. Inventário a validar',
-    body: 'Antes da publicação, é necessário confirmar quais tecnologias são utilizadas, seus nomes, suas finalidades, responsáveis ou duração. Fornecedores e eventuais destinatários: a validar. Nenhuma ferramenta específica é confirmada nesta versão.',
-  },
-  {
-    id: 'sec-4',
-    anchorLabel: '4. Preferências de navegação',
-    heading: '4. Preferências de navegação',
-    body: 'Você pode consultar as configurações do navegador para gerenciar o armazenamento de cookies. A restrição de recursos necessários pode afetar partes da navegação. Os controles específicos do site e o tratamento das escolhas devem ser validados antes de sua apresentação como disponíveis.',
-  },
-  {
-    id: 'sec-5',
-    anchorLabel: '5. Revisão e atendimento',
-    heading: '5. Revisão e atendimento',
-    body: 'As informações desta página devem acompanhar o inventário real de tecnologias do site, versão, data de atualização e procedimentos de revisão: a validar. Para dúvidas, utilize a página de atendimento. Consulte também a Política de Privacidade preliminar.',
-  },
-];
-
-export default function CookiePolicyScreen() {
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [sectionOffsets, setSectionOffsets] = useState<Record<string, number>>({});
-
-  const handleSectionLayout = (id: string, event: LayoutChangeEvent) => {
-    const y = event.nativeEvent.layout.y;
-    setSectionOffsets((prev) => ({ ...prev, [id]: y }));
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
   };
 
-  const scrollToSection = (id: string) => {
-    const offset = sectionOffsets[id];
-    if (typeof offset === 'number' && scrollViewRef.current) {
-      scrollViewRef.current.scrollTo({ y: Math.max(0, offset - 12), animated: true });
-    }
-  };
-
-  const scrollToTop = () => {
-    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  const handleGerenciarPreferencias = () => {
+    Alert.alert(
+      'Preferências de cookies',
+      'Cookies essenciais permanecem ativos para o funcionamento básico; preferências adicionais podem ser ajustadas no navegador ou dispositivo.'
+    );
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
-
-      {/* Top Bar */}
+      {/* Barra superior */}
       <View style={styles.topBar}>
-        <Image
-          source={{ uri: '' }} // Coloca aqui o link da logo do topo
-          style={styles.topLogo}
-          resizeMode="contain"
-        />
-        <TouchableOpacity style={styles.menuButton} activeOpacity={0.7}>
-          <Feather name="menu" size={24} color="#ffffff" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setMenuAberto(true)}
+          style={styles.menuButton}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="menu" size={22} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
-      {/* Conteúdo Principal */}
       <ScrollView
-        ref={scrollViewRef}
-        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Link Voltar */}
-        <TouchableOpacity
-          style={styles.backLinkBtn}
-          onPress={scrollToTop}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.backLinkText}>← Políticas</Text>
-        </TouchableOpacity>
+        <View style={styles.innerContainer}>
+          {/* Voltar */}
+          <TouchableOpacity
+            style={styles.backRow}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="arrow-back" size={16} color="#7C3AED" />
+            <Text style={styles.backText}>Voltar</Text>
+          </TouchableOpacity>
 
-        {/* Cabeçalho da Página */}
-        <Text style={styles.pageTitle}>Política de Cookies</Text>
-        <Text style={styles.pageSubtitle}>
-          Entenda o uso de registros de navegação e os pontos em revisão.
-        </Text>
+          <Text style={styles.title}>Política de Cookies</Text>
+          <Text style={styles.subtitle}>
+            Informações sobre o uso de cookies e tecnologias semelhantes na RiseFit.
+          </Text>
 
-        {/* Índice "Nesta página" */}
-        <View style={styles.tocContainer}>
-          <Text style={styles.tocHeading}>Nesta página</Text>
-          {COOKIE_SECTIONS.map((section) => (
-            <TouchableOpacity
-              key={section.id}
-              style={styles.tocItem}
-              onPress={() => scrollToSection(section.id)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.tocItemText}>{section.anchorLabel}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+          {/* Card 1: O que são cookies */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>O que são cookies</Text>
+            <Text style={styles.paragraphLast}>
+              Cookies e identificadores semelhantes são pequenos arquivos ou registros armazenados no navegador ou dispositivo para lembrar preferências, manter sessões e apoiar o funcionamento do site ou aplicativo.
+            </Text>
+          </View>
 
-        {/* Card Branco com as Secções */}
-        <View style={styles.cookieCard}>
-          {COOKIE_SECTIONS.map((section, index) => (
-            <View
-              key={section.id}
-              onLayout={(event) => handleSectionLayout(section.id, event)}
-              style={[
-                styles.sectionBlock,
-                index === COOKIE_SECTIONS.length - 1 && styles.sectionBlockLast,
-              ]}
-            >
-              <Text style={styles.sectionHeading}>{section.heading}</Text>
-              <Text style={styles.sectionBody}>{section.body}</Text>
+          {/* Card 2: Tipos de cookies */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Tipos de cookies</Text>
+            <Text style={styles.paragraph}>
+              Cookies essenciais são necessários para segurança, navegação e funções básicas.
+            </Text>
+            <Text style={styles.paragraphLast}>
+              Outros cookies ou recursos opcionais podem ajudar a lembrar preferências ou melhorar a experiência, conforme disponibilidade e configuração.
+            </Text>
+          </View>
+
+          {/* Card 3: Gerenciar preferências */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Gerenciar preferências</Text>
+            <Text style={styles.paragraph}>
+              Você pode gerenciar ou limpar cookies diretamente nas configurações do seu navegador ou dispositivo.
+            </Text>
+            <Text style={styles.paragraphLast}>
+              Bloquear cookies essenciais pode afetar o login, o carrinho ou outras funções.
+            </Text>
+          </View>
+
+          {/* Card 4: Documentos relacionados */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Documentos relacionados</Text>
+            <Text style={styles.paragraph}>
+              Consulte também os demais textos informativos da RiseFit.
+            </Text>
+
+            <View style={styles.linksColumn}>
+              <TouchableOpacity
+                onPress={() => router.push('/politica' as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.linkPurple}>Política de Privacidade</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push('/termosadesao' as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.linkPurple}>Termos e Condições</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push('/ajuda' as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.linkPurple}>Fale com a equipe</Text>
+              </TouchableOpacity>
             </View>
-          ))}
+          </View>
 
-          {/* Link no rodapé do card */}
-          <TouchableOpacity style={styles.supportLinkBtn} activeOpacity={0.7}>
-            <Text style={styles.supportLinkText}>Ir para atendimento →</Text>
+          {/* Botões */}
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleGerenciarPreferencias}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.primaryButtonText}>Gerenciar preferências</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={() => router.back()}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.secondaryButtonText}>Voltar</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
 
-      {/* Bottom Navigation Bar */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Feather name="home" size={22} color="#8b5cf6" />
+      {/* Barra inferior */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="home" size={22} color="#7C3AED" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/equipamentos')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="barbell-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Feather name="bar-chart-2" size={22} color="#9ca3af" />
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/explore')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="stats-chart-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Feather name="user" size={22} color="#9ca3af" />
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="person-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Explorar */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Mais vendidos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Categorias */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Roupas</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Suplementos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Acessórios</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Calçados</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Configurações */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/acessesuaconta')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Faça seu login</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/ajuda')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Contato</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/assinatura')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Minha conta</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -170,15 +302,15 @@ export default function CookiePolicyScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0d0914',
+    backgroundColor: '#F3F4F6',
   },
   topBar: {
-    backgroundColor: '#0d0914',
+    height: 52,
+    backgroundColor: '#111113',
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
   },
   topLogo: {
     width: 110,
@@ -187,113 +319,153 @@ const styles = StyleSheet.create({
   menuButton: {
     padding: 4,
   },
-  scrollView: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
   scrollContent: {
-    paddingHorizontal: 18,
+    flexGrow: 1,
+    paddingHorizontal: 16,
     paddingTop: 18,
-    paddingBottom: 32,
+    paddingBottom: 28,
   },
-  backLinkBtn: {
+  innerContainer: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+  },
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
+    gap: 6,
     marginBottom: 14,
   },
-  backLinkText: {
+  backText: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#7c3aed',
+    fontWeight: '600',
+    color: '#7C3AED',
   },
-  pageTitle: {
-    fontSize: 28,
+  title: {
+    fontSize: 24,
     fontWeight: '800',
     color: '#111827',
-    letterSpacing: -0.4,
-    marginBottom: 8,
+    marginBottom: 6,
   },
-  pageSubtitle: {
+  subtitle: {
     fontSize: 14,
-    color: '#6b7280',
+    color: '#6B7280',
     lineHeight: 20,
-    marginBottom: 22,
-  },
-  /* Índice Nesta página */
-  tocContainer: {
-    paddingBottom: 20,
     marginBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
   },
-  tocHeading: {
-    fontSize: 14,
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 18,
+    marginBottom: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  cardTitle: {
+    fontSize: 16,
     fontWeight: '700',
     color: '#111827',
     marginBottom: 10,
   },
-  tocItem: {
-    paddingVertical: 5,
-  },
-  tocItemText: {
+  paragraph: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#7c3aed',
-  },
-  /* Card das secções */
-  cookieCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#f3f4f6',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  sectionBlock: {
-    paddingBottom: 18,
-    marginBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  sectionBlockLast: {
-    marginBottom: 12,
-  },
-  sectionHeading: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 8,
-  },
-  sectionBody: {
-    fontSize: 13,
-    color: '#6b7280',
+    color: '#4B5563',
     lineHeight: 20,
+    marginBottom: 10,
   },
-  supportLinkBtn: {
-    alignSelf: 'flex-start',
-    paddingTop: 4,
-  },
-  supportLinkText: {
+  paragraphLast: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#7c3aed',
+    color: '#4B5563',
+    lineHeight: 20,
+    marginBottom: 0,
   },
-  /* Bottom Nav */
-  bottomNav: {
-    backgroundColor: '#0b0c10',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#1f2937',
+  linksColumn: {
+    marginTop: 6,
+    gap: 10,
   },
-  navItem: {
-    padding: 6,
+  linkPurple: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#7C3AED',
+  },
+  primaryButton: {
+    height: 48,
+    backgroundColor: '#7C3AED',
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  secondaryButton: {
+    height: 48,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: {
+    color: '#111827',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  bottomBar: {
+    height: 54,
+    backgroundColor: '#111113',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+  bottomTab: {
+    padding: 8,
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

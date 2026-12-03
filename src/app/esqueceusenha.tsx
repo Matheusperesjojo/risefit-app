@@ -1,153 +1,288 @@
 import React, { useState } from 'react';
 import {
-  View,
+  StyleSheet,
   Text,
+  View,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
+  Image,
   SafeAreaView,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  StatusBar,
   Alert,
+  Modal,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
-function RiseFitLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const isSm = size === 'sm';
-  return (
-    <View style={styles.logoRow}>
-      <View style={[styles.logoIconBox, isSm && styles.logoIconBoxSm]}>
-        <Text style={[styles.logoIconText, isSm && styles.logoIconTextSm]}>R</Text>
-      </View>
-      <Text style={[styles.logoRise, isSm && styles.logoTextSm]}>Rise</Text>
-      <Text style={[styles.logoFit, isSm && styles.logoTextSm]}>Fit</Text>
-    </View>
-  );
-}
-
-export default function EsqueceuSuaSenhaScreen() {
+export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
+  const [menuAberto, setMenuAberto] = useState(false);
 
-  const handleEnviarInstrucoes = () => {
-    if (!email.trim() || !email.includes('@')) {
-      Alert.alert('E-mail inválido', 'Digite um e-mail cadastrado válido para continuar.');
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
+  };
+
+  const handleSendInstructions = () => {
+    const trimmed = email.trim();
+    if (!trimmed || !trimmed.includes('@')) {
+      Alert.alert(
+        'E-mail inválido',
+        'Por favor, informe o e-mail usado no cadastro para enviarmos as instruções.'
+      );
       return;
     }
-    router.push({
-      pathname: '/novasenha',
-      params: { email: email.trim() },
-    });
+
+    Alert.alert(
+      'Instruções enviadas',
+      `Enviamos as instruções para criar uma nova senha para ${trimmed}.`,
+      [
+        {
+          text: 'Criar nova senha',
+          onPress: () => router.push('/novasenha' as any),
+        },
+        {
+          text: 'OK',
+        },
+      ]
+    );
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Barra superior */}
+      <StatusBar barStyle="light-content" />
+
+      {/* Top Bar */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
-          <RiseFitLogo size="sm" />
+        <TouchableOpacity onPress={() => router.push('/' as any)} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => router.push('/ajuda')}
           style={styles.menuButton}
+          onPress={() => setMenuAberto(true)}
           activeOpacity={0.7}
         >
-          <Ionicons name="menu" size={22} color="#FFFFFF" />
+          <Feather name="menu" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
 
+      {/* Main Content */}
       <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoiding}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.formContainer}>
-            <View style={styles.brandHeader}>
-              <RiseFitLogo size="md" />
-            </View>
+          {/* Logo Central */}
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.centerLogo}
+            resizeMode="contain"
+          />
 
-            <Text style={styles.title}>Esqueceu sua senha?</Text>
-            <Text style={styles.subtitle}>
-              Informe o e-mail usado no cadastro. Enviaremos as instruções para você criar uma nova senha.
-            </Text>
+          <Text style={styles.title}>Esqueceu sua senha?</Text>
+          <Text style={styles.subtitle}>
+            Informe o e-mail usado no cadastro. Enviaremos as instruções para você criar uma nova senha.
+          </Text>
 
-            {/* Campo E-mail cadastrado */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>E-mail cadastrado</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Digite seu e-mail"
-                placeholderTextColor="#9CA3AF"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
-
-            {/* Botão Enviar instruções -> /novasenha */}
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={handleEnviarInstrucoes}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.primaryButtonText}>Enviar instruções</Text>
-            </TouchableOpacity>
-
-            {/* Link Voltar para o login */}
-            <TouchableOpacity
-              style={styles.backToLoginButton}
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace('/');
-                }
-              }}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.linkPurple}>Voltar para o login</Text>
-            </TouchableOpacity>
+          {/* Campo: E-mail cadastrado */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>E-mail cadastrado</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite seu e-mail"
+              placeholderTextColor="#9ca3af"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={setEmail}
+            />
           </View>
+
+          {/* Botão Principal */}
+          <TouchableOpacity
+            style={styles.submitButton}
+            onPress={handleSendInstructions}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.submitButtonText}>Enviar instruções</Text>
+          </TouchableOpacity>
+
+          {/* Link Voltar */}
+          <TouchableOpacity
+            style={styles.backLinkContainer}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/' as any);
+              }
+            }}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.backLinkText}>Voltar para o login</Text>
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Barra inferior */}
-      <View style={styles.bottomBar}>
+      {/* Bottom Navigation Bar */}
+      <View style={styles.bottomNav}>
         <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
+          style={styles.navItem}
+          onPress={() => router.push('/areadoaluno' as any)}
           activeOpacity={0.7}
         >
-          <Ionicons name="home" size={22} color="#7C3AED" />
+          <Feather name="home" size={22} color="#8b5cf6" />
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/equipamentos')}
+          style={styles.navItem}
+          onPress={() => router.push('/equipamentos' as any)}
           activeOpacity={0.7}
         >
-          <Ionicons name="barbell-outline" size={22} color="#E5E7EB" />
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/explore')}
+          style={styles.navItem}
+          onPress={() => router.push('/explore' as any)}
           activeOpacity={0.7}
         >
-          <Ionicons name="stats-chart-outline" size={22} color="#E5E7EB" />
+          <Feather name="bar-chart-2" size={22} color="#9ca3af" />
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/areadoaluno')}
+          style={styles.navItem}
+          onPress={() => router.push('/editarcontato' as any)}
           activeOpacity={0.7}
         >
-          <Ionicons name="person-outline" size={22} color="#E5E7EB" />
+          <Feather name="user" size={22} color="#9ca3af" />
         </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Explorar */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Mais vendidos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Categorias */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Roupas</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Suplementos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Acessórios</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Calçados</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Configurações */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/acessesuaconta')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Faça seu login</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/ajuda')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Contato</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/assinatura')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Minha conta</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -155,145 +290,145 @@ export default function EsqueceuSuaSenhaScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
-  },
-  flex: {
-    flex: 1,
+    backgroundColor: '#0d0914',
   },
   topBar: {
-    height: 52,
-    backgroundColor: '#111113',
-    paddingHorizontal: 16,
+    backgroundColor: '#0d0914',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
+  topLogo: {
+    width: 110,
+    height: 26,
   },
   menuButton: {
     padding: 4,
   },
+  keyboardAvoiding: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
+    backgroundColor: '#ffffff',
     paddingHorizontal: 24,
-    paddingVertical: 28,
+    paddingTop: 40,
+    paddingBottom: 24,
   },
-  formContainer: {
-    width: '100%',
-    maxWidth: 400,
+  centerLogo: {
+    width: 190,
+    height: 48,
     alignSelf: 'center',
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  logoIconBox: {
-    width: 34,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#6D28D9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-  },
-  logoIconBoxSm: {
-    width: 24,
-    height: 22,
-    borderRadius: 6,
-    marginRight: 5,
-  },
-  logoIconText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 18,
-    fontStyle: 'italic',
-  },
-  logoIconTextSm: {
-    fontSize: 13,
-  },
-  logoRise: {
-    color: '#6D28D9',
-    fontWeight: '900',
-    fontSize: 28,
-    fontStyle: 'italic',
-    letterSpacing: -0.5,
-  },
-  logoFit: {
-    color: '#111827',
-    fontWeight: '900',
-    fontSize: 28,
-    fontStyle: 'italic',
-    letterSpacing: -0.5,
-  },
-  logoTextSm: {
-    fontSize: 17,
+    marginBottom: 36,
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#111827',
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: 14,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#6B7280',
+    fontSize: 15,
+    color: '#6b7280',
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
+    lineHeight: 22,
+    marginBottom: 32,
+    paddingHorizontal: 4,
   },
-  fieldGroup: {
-    marginBottom: 16,
+  inputGroup: {
+    marginBottom: 22,
   },
   label: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: '#111827',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   input: {
-    height: 48,
-    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    fontSize: 14,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    fontSize: 15,
     color: '#111827',
   },
-  primaryButton: {
-    height: 48,
-    backgroundColor: '#7C3AED',
-    borderRadius: 8,
+  submitButton: {
+    backgroundColor: '#7c3aed',
+    borderRadius: 12,
+    paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
-    marginBottom: 16,
+    marginBottom: 24,
   },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+  submitButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
   },
-  backToLoginButton: {
+  backLinkContainer: {
     alignSelf: 'flex-start',
   },
-  linkPurple: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#7C3AED',
+  backLinkText: {
+    color: '#8b5cf6',
+    fontSize: 15,
+    fontWeight: '500',
   },
-  bottomBar: {
-    height: 54,
-    backgroundColor: '#111113',
+  bottomNav: {
+    backgroundColor: '#0b0c10',
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-around',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#1f2937',
   },
-  bottomTab: {
-    padding: 8,
+  navItem: {
+    padding: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

@@ -9,7 +9,9 @@ import {
   ScrollView,
   SafeAreaView,
   StatusBar,
+  Modal,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
 interface ProductItem {
@@ -28,31 +30,36 @@ const LAUNCH_PRODUCTS: ProductItem[] = [
     id: 'p1',
     title: 'Coqueteleira 3 Whey Top Taste - 600ml Prata - Body Action',
     price: 'R$ 21,67',
-    imageUri: '', // Coloca aqui o link da imagem do produto 1
+    imageUri: '',
   },
   {
     id: 'p2',
     title: 'Camiseta Masculina Dry Fit Fitness Ultra Sem Manga Suor',
     price: 'R$ 29,90',
-    imageUri: '', // Coloca aqui o link da imagem do produto 2
+    imageUri: '',
   },
   {
     id: 'p3',
     title: 'Kit 3x Whey Pro 900g (2kg Total) - Whey Protein Concentrado Max Titanium',
     price: 'R$ 102,56',
-    imageUri: '', // Coloca aqui o link da imagem do produto 3
+    imageUri: '',
   },
   {
     id: 'p4',
     title: 'Creatina Em Gominho Creatina Suplemento 90 Gomas Gummy -',
     price: 'R$ 109,90',
-    imageUri: '', // Coloca aqui o link da imagem do produto 4
+    imageUri: '',
   },
 ];
 
 export default function StoreScreen() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
+  };
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -62,172 +69,223 @@ export default function StoreScreen() {
     );
   }, [searchQuery]);
 
+  const handleSettingsLink = (label: string) => {
+    setMenuAberto(false);
+    if (label === 'Faça seu login') {
+      router.push('/acessesuaconta' as any);
+    } else if (label === 'Contato') {
+      router.push('/ajuda' as any);
+    } else if (label === 'Minha conta') {
+      router.push('/assinatura' as any);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
 
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Image
-          source={{ uri: '' }} // Coloca aqui o link da logo do topo
-          style={styles.topLogo}
-          resizeMode="contain"
-        />
+        <TouchableOpacity onPress={() => router.push('/' as any)} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.menuButton}
-          onPress={() => setSidebarVisible((prev) => !prev)}
+          onPress={() => setMenuAberto(true)}
           activeOpacity={0.7}
         >
           <Feather name="menu" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
 
-      {/* Corpo com Menu Lateral + Área Principal */}
-      <View style={styles.mainWrapper}>
-        {sidebarVisible && (
-          <ScrollView
-            style={styles.sidebar}
-            contentContainerStyle={styles.sidebarContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Secção Explorar */}
-            <View style={styles.sidebarSection}>
-              <Text style={styles.sidebarHeading}>Explorar</Text>
-              {EXPLORE_LINKS.map((label) => (
-                <TouchableOpacity key={label} style={styles.sidebarLink} activeOpacity={0.7}>
-                  <Text style={styles.sidebarLinkText}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+      <ScrollView
+        style={styles.storeScroll}
+        contentContainerStyle={styles.storeContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.heroTitle}>EQUIPAMENTOS E SUPLEMENTOS</Text>
+        <Text style={styles.heroSubtitle}>
+          Tudo o que você precisa para potencializar seus treinos e alcançar seus objetivos com qualidade e confiança
+        </Text>
 
-            <View style={styles.sidebarDivider} />
+        <View style={styles.searchBox}>
+          <Feather name="search" size={16} color="#374151" style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="BUSQUE NA RISEFIT..."
+            placeholderTextColor="#9ca3af"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoCapitalize="none"
+          />
+        </View>
 
-            {/* Secção Categorias */}
-            <View style={styles.sidebarSection}>
-              <Text style={styles.sidebarHeading}>Categorias</Text>
-              {CATEGORY_LINKS.map((label) => (
-                <TouchableOpacity key={label} style={styles.sidebarLink} activeOpacity={0.7}>
-                  <Text style={styles.sidebarLinkText}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+        <Text style={styles.sectionTitle}>Lançamentos</Text>
+        <View style={styles.productsRow}>
+          {filteredProducts.map((product) => (
+            <TouchableOpacity
+              key={product.id}
+              style={styles.productCard}
+              onPress={() => router.push('/meucarrinho' as any)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.productImageBox}>
+                {product.imageUri ? (
+                  <Image
+                    source={{ uri: product.imageUri }}
+                    style={styles.productImage}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <View style={styles.productImagePlaceholder}>
+                    <MaterialCommunityIcons name="image-outline" size={24} color="#9ca3af" />
+                  </View>
+                )}
+              </View>
+              <Text style={styles.productTitle} numberOfLines={3}>
+                {product.title}
+              </Text>
+              <Text style={styles.productPrice}>{product.price}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-            <View style={styles.sidebarDivider} />
-
-            {/* Secção Configurações */}
-            <View style={styles.sidebarSection}>
-              <Text style={styles.sidebarHeading}>Configurações</Text>
-              {SETTINGS_LINKS.map((label) => (
-                <TouchableOpacity key={label} style={styles.sidebarLink} activeOpacity={0.7}>
-                  <Text style={styles.sidebarLinkText}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </ScrollView>
-        )}
-
-        {/* Conteúdo Principal da Loja */}
-        <ScrollView
-          style={styles.storeScroll}
-          contentContainerStyle={styles.storeContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.heroTitle}>EQUIPAMENTOS E SUPLEMENTOS</Text>
-          <Text style={styles.heroSubtitle}>
-            Tudo o que você precisa para potencializar seus treinos e alcançar seus objetivos com qualidade e confiança
-          </Text>
-
-          {/* Barra de Pesquisa */}
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color="#374151" style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="BUSQUE NA RISEFIT..."
-              placeholderTextColor="#9ca3af"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoCapitalize="none"
-            />
-          </View>
-
-          {/* Primeira Secção: Lançamentos */}
-          <Text style={styles.sectionTitle}>Lançamentos</Text>
-          <View style={styles.productsRow}>
-            {filteredProducts.map((product) => (
-              <TouchableOpacity
-                key={product.id}
-                style={styles.productCard}
-                activeOpacity={0.8}
-              >
-                <View style={styles.productImageBox}>
-                  {product.imageUri ? (
-                    <Image
-                      source={{ uri: product.imageUri }}
-                      style={styles.productImage}
-                      resizeMode="contain"
-                    />
-                  ) : (
-                    <View style={styles.productImagePlaceholder}>
-                      <MaterialCommunityIcons name="image-outline" size={24} color="#9ca3af" />
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.productTitle} numberOfLines={3}>
-                  {product.title}
-                </Text>
-                <Text style={styles.productPrice}>{product.price}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Segunda Secção: Lançamentos */}
-          <Text style={styles.sectionTitle}>Lançamentos</Text>
-          <View style={styles.productsRow}>
-            {filteredProducts.map((product) => (
-              <TouchableOpacity
-                key={`${product.id}-dup`}
-                style={styles.productCard}
-                activeOpacity={0.8}
-              >
-                <View style={styles.productImageBox}>
-                  {product.imageUri ? (
-                    <Image
-                      source={{ uri: product.imageUri }}
-                      style={styles.productImage}
-                      resizeMode="contain"
-                    />
-                  ) : (
-                    <View style={styles.productImagePlaceholder}>
-                      <MaterialCommunityIcons name="image-outline" size={24} color="#9ca3af" />
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.productTitle} numberOfLines={3}>
-                  {product.title}
-                </Text>
-                <Text style={styles.productPrice}>{product.price}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
+        <Text style={styles.sectionTitle}>Lançamentos</Text>
+        <View style={styles.productsRow}>
+          {filteredProducts.map((product) => (
+            <TouchableOpacity
+              key={`${product.id}-dup`}
+              style={styles.productCard}
+              onPress={() => router.push('/meucarrinho' as any)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.productImageBox}>
+                {product.imageUri ? (
+                  <Image
+                    source={{ uri: product.imageUri }}
+                    style={styles.productImage}
+                    resizeMode="contain"
+                  />
+                ) : (
+                  <View style={styles.productImagePlaceholder}>
+                    <MaterialCommunityIcons name="image-outline" size={24} color="#9ca3af" />
+                  </View>
+                )}
+              </View>
+              <Text style={styles.productTitle} numberOfLines={3}>
+                {product.title}
+              </Text>
+              <Text style={styles.productPrice}>{product.price}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
 
       {/* Bottom Navigation Bar */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/areadoaluno' as any)}
+          activeOpacity={0.7}
+        >
           <Feather name="home" size={22} color="#8b5cf6" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/equipamentos' as any)}
+          activeOpacity={0.7}
+        >
           <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/explore' as any)}
+          activeOpacity={0.7}
+        >
           <Feather name="bar-chart-2" size={22} color="#9ca3af" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/editarcontato' as any)}
+          activeOpacity={0.7}
+        >
           <Feather name="user" size={22} color="#9ca3af" />
         </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                {EXPLORE_LINKS.map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={styles.drawerLink}
+                    onPress={() => irPara('/explore')}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.drawerLinkText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                {CATEGORY_LINKS.map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={styles.drawerLink}
+                    onPress={() => {
+                      setSearchQuery(label);
+                      setMenuAberto(false);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.drawerLinkText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                {SETTINGS_LINKS.map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={styles.drawerLink}
+                    onPress={() => handleSettingsLink(label)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.drawerLinkText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -252,44 +310,6 @@ const styles = StyleSheet.create({
   menuButton: {
     padding: 4,
   },
-  mainWrapper: {
-    flex: 1,
-    flexDirection: 'row',
-    backgroundColor: '#e5e7eb',
-  },
-  /* Menu Lateral Esquerdo */
-  sidebar: {
-    width: 132,
-    backgroundColor: '#ffffff',
-    borderRightWidth: 1,
-    borderRightColor: '#d1d5db',
-  },
-  sidebarContent: {
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-  },
-  sidebarSection: {
-    marginBottom: 8,
-  },
-  sidebarHeading: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 8,
-  },
-  sidebarLink: {
-    paddingVertical: 5,
-  },
-  sidebarLinkText: {
-    fontSize: 11,
-    color: '#4b5563',
-  },
-  sidebarDivider: {
-    height: 1,
-    backgroundColor: '#e5e7eb',
-    marginVertical: 10,
-  },
-  /* Área Principal da Loja */
   storeScroll: {
     flex: 1,
     backgroundColor: '#e5e7eb',
@@ -388,7 +408,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#111827',
   },
-  /* Bottom Nav */
   bottomNav: {
     backgroundColor: '#0b0c10',
     flexDirection: 'row',
@@ -402,5 +421,43 @@ const styles = StyleSheet.create({
     padding: 6,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

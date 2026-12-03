@@ -1,174 +1,254 @@
-import React, { useRef, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import {
+  Image,
+  Modal,
+  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
-  View,
-  Image,
   TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  StatusBar,
-  LayoutChangeEvent,
+  View,
 } from 'react-native';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
-interface PolicySection {
-  id: string;
-  anchorLabel: string;
-  heading: string;
-  body: string;
-}
+const EXPLORE_LINKS = ['Mais vendidos', 'Novidades na RiseFit', 'Produtos em Alta'];
+const CATEGORY_LINKS = ['Roupas', 'Suplementos', 'Acessórios', 'Calçados', 'Bolsas e mochilas'];
+const SETTINGS_LINKS = ['Faça seu login', 'Contato', 'Minha conta'];
 
-const POLICY_SECTIONS: PolicySection[] = [
-  {
-    id: 'sec-1',
-    anchorLabel: '1. Sobre esta política',
-    heading: '1. Sobre esta política',
-    body: 'Esta página apresenta, para revisão, como as informações de quem usa o site ou a Área do aluno devem ser tratadas. Identificação do responsável pelo tratamento, razão social e demais dados institucionais: a validar antes da publicação.',
-  },
-  {
-    id: 'sec-2',
-    anchorLabel: '2. Informações do cadastro',
-    heading: '2. Informações do cadastro',
-    body: 'O cadastro pode incluir nome, CPF, e-mail, telefone e endereço informado no fluxo de adesão. Registros de treino e solicitações de atendimento também podem fazer parte da experiência. O inventário de dados efetivamente coletados deve ser validado.',
-  },
-  {
-    id: 'sec-3',
-    anchorLabel: '3. Uso das informações',
-    heading: '3. Uso das informações',
-    body: 'As informações do cadastro servem à identificação, à administração da conta e à comunicação sobre os serviços solicitados. As finalidades detalhadas e os fundamentos aplicáveis a cada tratamento precisam de revisão jurídica. Comunicações de marketing devem ser tratadas separadamente das comunicações do serviço.',
-  },
-  {
-    id: 'sec-4',
-    anchorLabel: '4. Compartilhamento e proteção',
-    heading: '4. Compartilhamento e proteção',
-    body: 'A lista de destinatários, prestadores envolvidos e as responsabilidades de cada parte ainda devem ser conferidas. Não informe senhas ou dados de cartão em mensagens de atendimento. Medidas técnicas e administrativas de proteção: a validar com o responsável pelo serviço.',
-  },
-  {
-    id: 'sec-5',
-    anchorLabel: '5. Suas solicitações',
-    heading: '5. Suas solicitações',
-    body: 'Para manifestações sobre acesso, correção ou outras questões relacionadas a seus dados, utilize a página de atendimento. Os canais específicos de privacidade e a identificação de eventual responsável devem ser validados antes da publicação. Não inclua dados sensíveis desnecessários na mensagem.',
-  },
-  {
-    id: 'sec-6',
-    anchorLabel: '6. Guarda e atualização',
-    heading: '6. Guarda e atualização',
-    body: 'Os critérios de guarda, eliminação e revisão dos dados dependem das finalidades e das obrigações aplicáveis. Prazos e procedimentos: a validar. Alterações nesta política devem ser identificadas por versão e data após aprovação do conteúdo.',
-  },
-];
+export default function PoliticaPrivacidadeScreen() {
+  const [menuAberto, setMenuAberto] = useState(false);
 
-export default function PrivacyPolicyScreen() {
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [sectionOffsets, setSectionOffsets] = useState<Record<string, number>>({});
-
-  const handleSectionLayout = (id: string, event: LayoutChangeEvent) => {
-    const y = event.nativeEvent.layout.y;
-    setSectionOffsets((prev) => ({ ...prev, [id]: y }));
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
   };
 
-  const scrollToSection = (id: string) => {
-    const offset = sectionOffsets[id];
-    if (typeof offset === 'number' && scrollViewRef.current) {
-      scrollViewRef.current.scrollTo({ y: Math.max(0, offset - 12), animated: true });
+  const handleSettingsLink = (label: string) => {
+    setMenuAberto(false);
+    if (label === 'Faça seu login') {
+      router.push('/acessesuaconta' as any);
+    } else if (label === 'Contato') {
+      router.push('/ajuda' as any);
+    } else if (label === 'Minha conta') {
+      router.push('/assinatura' as any);
     }
-  };
-
-  const scrollToTop = () => {
-    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
-
-      {/* Top Bar */}
+      {/* Barra superior */}
       <View style={styles.topBar}>
-        <Image
-          source={{ uri: '' }} // Coloca aqui o link da logo do topo
-          style={styles.topLogo}
-          resizeMode="contain"
-        />
-        <TouchableOpacity style={styles.menuButton} activeOpacity={0.7}>
-          <Feather name="menu" size={24} color="#ffffff" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setMenuAberto(true)}
+          style={styles.menuButton}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="menu" size={22} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
-      {/* Conteúdo Principal */}
       <ScrollView
-        ref={scrollViewRef}
-        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Link Voltar */}
-        <TouchableOpacity
-          style={styles.backLinkBtn}
-          onPress={scrollToTop}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.backLinkText}>← Políticas</Text>
-        </TouchableOpacity>
+        <View style={styles.innerContainer}>
+          {/* Voltar */}
+          <TouchableOpacity
+            style={styles.backRow}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="arrow-back" size={16} color="#7C3AED" />
+            <Text style={styles.backText}>Voltar</Text>
+          </TouchableOpacity>
 
-        {/* Cabeçalho da Página */}
-        <Text style={styles.pageTitle}>Política de Privacidade</Text>
-        <Text style={styles.pageSubtitle}>
-          Informações sobre o uso de dados e os caminhos para solicitar orientação.
-        </Text>
+          <Text style={styles.title}>Política de Privacidade</Text>
+          <Text style={styles.subtitle}>
+            Como a RiseFit trata dados pessoais de alunos, visitantes e clientes da loja.
+          </Text>
 
-        {/* Índice "Nesta página" */}
-        <View style={styles.tocContainer}>
-          <Text style={styles.tocHeading}>Nesta página</Text>
-          {POLICY_SECTIONS.map((section) => (
-            <TouchableOpacity
-              key={section.id}
-              style={styles.tocItem}
-              onPress={() => scrollToSection(section.id)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.tocItemText}>{section.anchorLabel}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+          {/* Card 1: Dados que podemos coletar */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Dados que podemos coletar</Text>
+            <Text style={styles.paragraph}>
+              Podemos coletar dados de identificação e contato informados por você (como nome, e-mail, telefone e CPF), além de informações necessárias para matrícula, treinos, compras e atendimento.
+            </Text>
+            <Text style={styles.paragraphLast}>
+              O escopo exato dos dados pode variar conforme a funcionalidade utilizada na plataforma.
+            </Text>
+          </View>
 
-        {/* Card Branco com as Secções */}
-        <View style={styles.policyCard}>
-          {POLICY_SECTIONS.map((section, index) => (
-            <View
-              key={section.id}
-              onLayout={(event) => handleSectionLayout(section.id, event)}
-              style={[
-                styles.sectionBlock,
-                index === POLICY_SECTIONS.length - 1 && styles.sectionBlockLast,
-              ]}
-            >
-              <Text style={styles.sectionHeading}>{section.heading}</Text>
-              <Text style={styles.sectionBody}>{section.body}</Text>
+          {/* Card 2: Finalidades do tratamento */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Finalidades do tratamento</Text>
+            <Text style={styles.paragraph}>
+              Utilizamos seus dados para gerenciar sua conta, organizar o acesso aos treinos e serviços contratados, processar pedidos e responder solicitações de suporte.
+            </Text>
+            <Text style={styles.paragraphLast}>
+              Também podemos usar informações para segurança, prevenção a fraudes e cumprimento de obrigações legais.
+            </Text>
+          </View>
+
+          {/* Card 3: Compartilhamento e retenção */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Compartilhamento e retenção</Text>
+            <Text style={styles.paragraph}>
+              Dados podem ser compartilhados com prestadores de serviço essenciais à operação (como meios de pagamento, logística ou infraestrutura) e autoridades competentes quando exigido por lei.
+            </Text>
+            <Text style={styles.paragraphLast}>
+              As informações são mantidas pelo tempo necessário às finalidades descritas ou conforme prazos legais aplicáveis.
+            </Text>
+          </View>
+
+          {/* Card 4: Seus direitos e contato */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Seus direitos e contato</Text>
+            <Text style={styles.paragraph}>
+              Você pode solicitar confirmação de tratamento, acesso, correção ou informações sobre seus dados pessoais nos termos da legislação aplicável.
+            </Text>
+            <Text style={styles.paragraph}>
+              Para dúvidas ou solicitações de privacidade, fale com a equipe pelos canais oficiais da RiseFit.
+            </Text>
+
+            <View style={styles.linksColumn}>
+              <TouchableOpacity
+                onPress={() => router.push('/termosadesao' as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.linkPurple}>Termos e Condições</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push('/cookies' as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.linkPurple}>Política de Cookies</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push('/ajuda' as any)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.linkPurple}>Fale com a equipe</Text>
+              </TouchableOpacity>
             </View>
-          ))}
+          </View>
 
-          {/* Link no rodapé do card */}
-          <TouchableOpacity style={styles.supportLinkBtn} activeOpacity={0.7}>
-            <Text style={styles.supportLinkText}>Ir para atendimento →</Text>
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={() => router.back()}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.secondaryButtonText}>Voltar</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
 
-      {/* Bottom Navigation Bar */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Feather name="home" size={22} color="#8b5cf6" />
+      {/* Barra inferior */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="home" size={22} color="#7C3AED" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/equipamentos')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="barbell-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Feather name="bar-chart-2" size={22} color="#9ca3af" />
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/explore')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="stats-chart-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
-          <Feather name="user" size={22} color="#9ca3af" />
+        <TouchableOpacity
+          style={styles.bottomTab}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="person-outline" size={22} color="#E5E7EB" />
         </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                {EXPLORE_LINKS.map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={styles.drawerLink}
+                    onPress={() => irPara('/explore')}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.drawerLinkText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                {CATEGORY_LINKS.map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={styles.drawerLink}
+                    onPress={() => irPara('/equipamentos')}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.drawerLinkText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                {SETTINGS_LINKS.map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    style={styles.drawerLink}
+                    onPress={() => handleSettingsLink(label)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.drawerLinkText}>{label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -176,15 +256,15 @@ export default function PrivacyPolicyScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0d0914',
+    backgroundColor: '#F3F4F6',
   },
   topBar: {
-    backgroundColor: '#0d0914',
+    height: 52,
+    backgroundColor: '#111113',
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
   },
   topLogo: {
     width: 110,
@@ -193,113 +273,140 @@ const styles = StyleSheet.create({
   menuButton: {
     padding: 4,
   },
-  scrollView: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
   scrollContent: {
-    paddingHorizontal: 18,
+    flexGrow: 1,
+    paddingHorizontal: 16,
     paddingTop: 18,
-    paddingBottom: 32,
+    paddingBottom: 28,
   },
-  backLinkBtn: {
+  innerContainer: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+  },
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
+    gap: 6,
     marginBottom: 14,
   },
-  backLinkText: {
+  backText: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#7c3aed',
+    fontWeight: '600',
+    color: '#7C3AED',
   },
-  pageTitle: {
-    fontSize: 28,
+  title: {
+    fontSize: 24,
     fontWeight: '800',
     color: '#111827',
-    letterSpacing: -0.4,
-    marginBottom: 8,
+    marginBottom: 6,
   },
-  pageSubtitle: {
+  subtitle: {
     fontSize: 14,
-    color: '#6b7280',
+    color: '#6B7280',
     lineHeight: 20,
-    marginBottom: 22,
-  },
-  /* Índice Nesta página */
-  tocContainer: {
-    paddingBottom: 20,
     marginBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
   },
-  tocHeading: {
-    fontSize: 14,
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 18,
+    marginBottom: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  cardTitle: {
+    fontSize: 16,
     fontWeight: '700',
     color: '#111827',
     marginBottom: 10,
   },
-  tocItem: {
-    paddingVertical: 5,
-  },
-  tocItemText: {
+  paragraph: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#7c3aed',
-  },
-  /* Card das secções */
-  policyCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#f3f4f6',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  sectionBlock: {
-    paddingBottom: 18,
-    marginBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  sectionBlockLast: {
-    marginBottom: 12,
-  },
-  sectionHeading: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 8,
-  },
-  sectionBody: {
-    fontSize: 13,
-    color: '#6b7280',
+    color: '#4B5563',
     lineHeight: 20,
+    marginBottom: 10,
   },
-  supportLinkBtn: {
-    alignSelf: 'flex-start',
-    paddingTop: 4,
-  },
-  supportLinkText: {
+  paragraphLast: {
     fontSize: 13,
-    fontWeight: '500',
-    color: '#7c3aed',
+    color: '#4B5563',
+    lineHeight: 20,
+    marginBottom: 0,
   },
-  /* Bottom Nav */
-  bottomNav: {
-    backgroundColor: '#0b0c10',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#1f2937',
+  linksColumn: {
+    marginTop: 6,
+    gap: 10,
   },
-  navItem: {
-    padding: 6,
+  linkPurple: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#7C3AED',
+  },
+  secondaryButton: {
+    height: 48,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 4,
+  },
+  secondaryButtonText: {
+    color: '#111827',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  bottomBar: {
+    height: 54,
+    backgroundColor: '#111113',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+  bottomTab: {
+    padding: 8,
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });

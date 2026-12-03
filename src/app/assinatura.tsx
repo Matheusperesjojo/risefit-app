@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,20 +7,32 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Modal,
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function GerenciarAssinaturaScreen() {
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  const irPara = (rota: string) => {
+    setMenuAberto(false);
+    router.push(rota as any);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
-          <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
+        <TouchableOpacity onPress={() => router.push('/' as any)} activeOpacity={0.8}>
+          <Image
+            source={require('../../assets/risetoper.png')}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => setMenuAberto(true)} activeOpacity={0.7}>
           <Ionicons name="menu" size={24} color="#FFF" />
         </TouchableOpacity>
       </View>
@@ -29,7 +41,7 @@ export default function GerenciarAssinaturaScreen() {
         {/* Voltar */}
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => (router.canGoBack() ? router.back() : router.push('/areadoaluno'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/areadoaluno' as any))}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
@@ -60,7 +72,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => Alert.alert('Editar dados', 'Edição de dados cadastrais em breve.')}
+            onPress={() => router.push('/editarcontato' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.outlineButtonText}>Editar dados</Text>
@@ -68,7 +80,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => router.push('/areadoaluno')}
+            onPress={() => router.push('/areadoaluno' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.outlineButtonText}>Ir para a conta</Text>
@@ -98,7 +110,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.primaryButton}
-            onPress={() => router.push('/alteraplano')}
+            onPress={() => router.push('/alteraplano' as any)}
             activeOpacity={0.85}
           >
             <Text style={styles.primaryButtonText}>Alterar plano</Text>
@@ -106,7 +118,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => router.push('/alteraplano')}
+            onPress={() => router.push('/alteraplano' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.outlineButtonText}>Detalhes do plano</Text>
@@ -131,7 +143,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => router.push('/novasenha')}
+            onPress={() => router.push('/novasenha' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.outlineButtonText}>Atualizar segurança</Text>
@@ -164,7 +176,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.primaryButton}
-            onPress={() => router.push('/ajuda')}
+            onPress={() => router.push('/ajuda' as any)}
             activeOpacity={0.85}
           >
             <Text style={styles.primaryButtonText}>Falar com suporte</Text>
@@ -172,7 +184,7 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => router.push('/ajuda')}
+            onPress={() => router.push('/ajuda' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.outlineButtonText}>Perguntas frequentes</Text>
@@ -205,7 +217,7 @@ export default function GerenciarAssinaturaScreen() {
 
             <TouchableOpacity
               style={styles.dangerButton}
-              onPress={() => router.push('/cancelamento')}
+              onPress={() => router.push('/cancelamento' as any)}
               activeOpacity={0.85}
             >
               <Text style={styles.dangerButtonText}>Solicitar cancelamento</Text>
@@ -220,19 +232,135 @@ export default function GerenciarAssinaturaScreen() {
 
       {/* Bottom Nav */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
           <Ionicons name="home-sharp" size={22} color="#7C3AED" />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.push('/equipamentos' as any)} activeOpacity={0.7}>
           <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
           <Ionicons name="stats-chart" size={22} color="#8E8E93" />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.push('/editarcontato' as any)} activeOpacity={0.7}>
           <Ionicons name="person-outline" size={22} color="#8E8E93" />
         </TouchableOpacity>
       </View>
+
+      {/* Barra lateral abrindo pela direita */}
+      <Modal
+        visible={menuAberto}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setMenuAberto(false)}
+      >
+        <View style={styles.drawerOverlay}>
+          <TouchableOpacity
+            style={styles.drawerBackdrop}
+            activeOpacity={1}
+            onPress={() => setMenuAberto(false)}
+          />
+
+          <SafeAreaView style={styles.drawerPanel}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Explorar */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Explorar</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Mais vendidos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Categorias */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Categorias</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Roupas</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Suplementos</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Acessórios</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Calçados</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/equipamentos')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.drawerDivider} />
+
+              {/* Configurações */}
+              <View style={styles.drawerSection}>
+                <Text style={styles.drawerSectionTitle}>Configurações</Text>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/acessesuaconta')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Faça seu login</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/ajuda')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Contato</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.drawerLink}
+                  onPress={() => irPara('/assinatura')}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.drawerLinkText}>Minha conta</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -247,7 +375,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  logoImage: { width: 90, height: 28 },
+  logoImage: { width: 110, height: 26 },
   content: { padding: 20, paddingBottom: 40 },
   backButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   backText: { color: '#7C3AED', marginLeft: 4, fontWeight: '600' },
@@ -334,5 +462,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingVertical: 12,
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  drawerBackdrop: {
+    flex: 1,
+  },
+  drawerPanel: {
+    width: 265,
+    backgroundColor: '#FFFFFF',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E5E7EB',
+  },
+  drawerSection: {
+    paddingHorizontal: 22,
+    paddingVertical: 18,
+  },
+  drawerSectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 14,
+  },
+  drawerLink: {
+    paddingVertical: 9,
+  },
+  drawerLinkText: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: '#374151',
+  },
+  drawerDivider: {
+    height: 1,
+    backgroundColor: '#D1D5DB',
+    width: '100%',
   },
 });
