@@ -6,27 +6,61 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function AlterarPlanoScreen() {
-  const [selectedPlan, setSelectedPlan] = useState('Premium');
+  const [selectedPlan, setSelectedPlan] = useState<'Essencial' | 'Personalizado' | 'Premium'>('Premium');
   const [agree, setAgree] = useState(false);
+
+  const planPrices = {
+    Essencial: 'R$ 99,90/mês',
+    Personalizado: 'R$ 139,90/mês',
+    Premium: 'R$ 159,90/mês',
+  };
+
+  const handleSolicitarAlteracao = () => {
+    if (!agree) {
+      Alert.alert(
+        'Confirmação necessária',
+        'Marque a caixa confirmando que deseja realizar a alteração com a equipe.'
+      );
+      return;
+    }
+
+    Alert.alert(
+      'Solicitação registrada',
+      `Alteração para o plano ${selectedPlan} (${planPrices[selectedPlan]}) enviada para análise.`,
+      [{ text: 'OK', onPress: () => router.push('/assinatura') }]
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <View style={styles.logoContainer}>
+        <TouchableOpacity
+          style={styles.logoContainer}
+          onPress={() => router.push('/')}
+          activeOpacity={0.8}
+        >
           <Text style={styles.logoRise}>Rise</Text>
           <Text style={styles.logoFit}>Fit</Text>
-        </View>
-        <Ionicons name="menu" size={24} color="#FFF" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+          <Ionicons name="menu" size={24} color="#FFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Voltar */}
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/assinatura'))}
+          activeOpacity={0.7}
+        >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
           <Text style={styles.backText}>Minha conta</Text>
         </TouchableOpacity>
@@ -38,51 +72,90 @@ export default function AlterarPlanoScreen() {
         </Text>
 
         {/* Plano Essencial */}
-        <View style={styles.card}>
+        <View style={[styles.card, selectedPlan === 'Essencial' && styles.selectedCard]}>
           <Text style={styles.planName}>Essencial</Text>
           <Text style={styles.planPrice}>R$ 99,90/mês</Text>
           <Text style={styles.planDesc}>
             Orientação básica e acesso ao treino do dia.
           </Text>
-          <Text style={styles.linkText}>Consulte os benefícios e as condições de simulação do plano.</Text>
+          <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+            <Text style={styles.linkText}>Consulte os benefícios e as condições de simulação do plano.</Text>
+          </TouchableOpacity>
           <TouchableOpacity
-            style={styles.outlineButton}
+            style={selectedPlan === 'Essencial' ? styles.filledSelectedButton : styles.outlineButton}
             onPress={() => setSelectedPlan('Essencial')}
+            activeOpacity={0.8}
           >
-            <Text style={styles.outlineButtonText}>Selecionar Essencial</Text>
+            <Text
+              style={
+                selectedPlan === 'Essencial'
+                  ? styles.filledSelectedButtonText
+                  : styles.outlineButtonText
+              }
+            >
+              {selectedPlan === 'Essencial' ? 'Essencial selecionado' : 'Selecionar Essencial'}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {/* Plano Personalizado */}
-        <View style={styles.card}>
+        <View style={[styles.card, selectedPlan === 'Personalizado' && styles.selectedCard]}>
           <Text style={styles.planName}>Personalizado</Text>
           <Text style={styles.planPrice}>R$ 139,90/mês</Text>
           <Text style={styles.planDesc}>
             Acompanhamento mensal com suporte completo para seu treino.
           </Text>
-          <Text style={styles.linkText}>Consulte os benefícios e as condições de simulação do plano.</Text>
-          <TouchableOpacity style={[styles.outlineButton, { opacity: 0.6 }]} disabled>
-            <Text style={styles.outlineButtonText}>Plano atual</Text>
+          <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+            <Text style={styles.linkText}>Consulte os benefícios e as condições de simulação do plano.</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={selectedPlan === 'Personalizado' ? styles.filledSelectedButton : styles.outlineButton}
+            onPress={() => setSelectedPlan('Personalizado')}
+            activeOpacity={0.8}
+          >
+            <Text
+              style={
+                selectedPlan === 'Personalizado'
+                  ? styles.filledSelectedButtonText
+                  : styles.outlineButtonText
+              }
+            >
+              {selectedPlan === 'Personalizado' ? 'Personalizado selecionado' : 'Plano atual'}
+            </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Plano Premium (Selecionado) */}
-        <View style={[styles.card, styles.selectedCard]}>
+        {/* Plano Premium */}
+        <View style={[styles.card, selectedPlan === 'Premium' && styles.selectedCard]}>
           <Text style={styles.planName}>Premium</Text>
           <Text style={styles.planPrice}>R$ 159,90/mês</Text>
           <Text style={styles.planDesc}>
             Mais acesso profissional e benefícios para acompanhamento continuo.
           </Text>
-          <Text style={styles.linkText}>Consulte os benefícios e as condições de simulação do plano.</Text>
-          <TouchableOpacity style={styles.filledSelectedButton}>
-            <Text style={styles.filledSelectedButtonText}>Premium selecionado</Text>
+          <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+            <Text style={styles.linkText}>Consulte os benefícios e as condições de simulação do plano.</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={selectedPlan === 'Premium' ? styles.filledSelectedButton : styles.outlineButton}
+            onPress={() => setSelectedPlan('Premium')}
+            activeOpacity={0.8}
+          >
+            <Text
+              style={
+                selectedPlan === 'Premium'
+                  ? styles.filledSelectedButtonText
+                  : styles.outlineButtonText
+              }
+            >
+              {selectedPlan === 'Premium' ? 'Premium selecionado' : 'Selecionar Premium'}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {/* Card: Revisão da mudança */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Revisão da mudança</Text>
-          
+
           <Text style={styles.labelSection}>Seu plano atual</Text>
           <Text style={styles.itemTitle}>Personalizado</Text>
           <Text style={styles.itemValue}>R$ 139,90/mês</Text>
@@ -90,8 +163,8 @@ export default function AlterarPlanoScreen() {
           <View style={styles.divider} />
 
           <Text style={styles.labelSection}>Novo plano selecionado</Text>
-          <Text style={styles.itemTitle}>Premium</Text>
-          <Text style={styles.itemValue}>R$ 159,90/mês</Text>
+          <Text style={styles.itemTitle}>{selectedPlan}</Text>
+          <Text style={styles.itemValue}>{planPrices[selectedPlan]}</Text>
 
           <View style={styles.divider} />
 
@@ -106,14 +179,15 @@ export default function AlterarPlanoScreen() {
           </Text>
 
           {/* Checkbox */}
-          <TouchableOpacity 
-            style={styles.checkboxContainer} 
+          <TouchableOpacity
+            style={styles.checkboxContainer}
             onPress={() => setAgree(!agree)}
+            activeOpacity={0.8}
           >
-            <Ionicons 
-              name={agree ? "checkbox" : "square-outline"} 
-              size={20} 
-              color={agree ? "#7C3AED" : "#9CA3AF"} 
+            <Ionicons
+              name={agree ? 'checkbox' : 'square-outline'}
+              size={20}
+              color={agree ? '#7C3AED' : '#9CA3AF'}
             />
             <Text style={styles.checkboxLabel}>
               Já compreendi e desejo realizar a alteração com a equipe
@@ -122,21 +196,37 @@ export default function AlterarPlanoScreen() {
         </View>
 
         {/* Botões */}
-        <TouchableOpacity style={styles.primaryButton}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={handleSolicitarAlteracao}
+          activeOpacity={0.85}
+        >
           <Text style={styles.primaryButtonText}>Solicitar alteração de plano</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.secondaryButton}>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => router.push('/assinatura')}
+          activeOpacity={0.8}
+        >
           <Text style={styles.secondaryButtonText}>Manter plano atual</Text>
         </TouchableOpacity>
       </ScrollView>
 
       {/* Navigation Bar Inferior */}
       <View style={styles.bottomNav}>
-        <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
+          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/equipamentos')} activeOpacity={0.7}>
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/areadoaluno')} activeOpacity={0.7}>
+          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
+          <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );

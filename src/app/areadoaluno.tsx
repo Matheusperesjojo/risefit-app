@@ -8,7 +8,9 @@ import {
   ScrollView,
   SafeAreaView,
   StatusBar,
+  Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 
 interface ExerciseItem {
@@ -27,8 +29,8 @@ const TODAY_EXERCISES: ExerciseItem[] = [
 
 const WEEKLY_STATS = [
   { id: 'time', label: 'Tempo de treino', value: '0h 00min', diff: '-0%', icon: 'clock' as const },
-  { id: 'calories', label: 'Tempo de treino', value: '0h 00min', diff: '-0%', icon: 'flame' as const },
-  { id: 'load', label: 'Tempo de treino', value: '0h 00min', diff: '-0%', icon: 'weight' as const },
+  { id: 'calories', label: 'Calorias gastas', value: '0 kcal', diff: '-0%', icon: 'flame' as const },
+  { id: 'load', label: 'Carga total', value: '0 kg', diff: '-0%', icon: 'weight' as const },
 ];
 
 export default function StudentAreaScreen() {
@@ -38,12 +40,18 @@ export default function StudentAreaScreen() {
 
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Image
-          source={{ uri: '' }} // Coloca aqui o link da logo do topo
-          style={styles.topLogo}
-          resizeMode="contain"
-        />
-        <TouchableOpacity style={styles.menuButton} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image
+            source={{ uri: '' }} // Coloca aqui o link da logo do topo
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.menuButton}
+          onPress={() => router.push('/ajuda')}
+          activeOpacity={0.7}
+        >
           <Feather name="menu" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
@@ -100,7 +108,10 @@ export default function StudentAreaScreen() {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>Treino de hoje</Text>
-              <TouchableOpacity activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={() => router.push('/equipamentos')}
+                activeOpacity={0.7}
+              >
                 <Text style={styles.linkText}>Ver todos →</Text>
               </TouchableOpacity>
             </View>
@@ -110,6 +121,12 @@ export default function StudentAreaScreen() {
                 <TouchableOpacity
                   key={item.id}
                   style={styles.exerciseRow}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/equipamentos',
+                      params: { exercicio: item.name },
+                    })
+                  }
                   activeOpacity={0.7}
                 >
                   <View style={styles.numberCircle}>
@@ -131,7 +148,10 @@ export default function StudentAreaScreen() {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>Resumo da semana</Text>
-              <TouchableOpacity activeOpacity={0.7}>
+              <TouchableOpacity
+                onPress={() => router.push('/explore')}
+                activeOpacity={0.7}
+              >
                 <Text style={styles.linkText}>Ver detalhes →</Text>
               </TouchableOpacity>
             </View>
@@ -155,12 +175,16 @@ export default function StudentAreaScreen() {
             {/* Linhas de Métricas */}
             <View style={styles.statsList}>
               {WEEKLY_STATS.map((stat, index) => (
-                <View
+                <TouchableOpacity
                   key={stat.id}
                   style={[
                     styles.statRow,
                     index === WEEKLY_STATS.length - 1 && styles.statRowLast,
                   ]}
+                  onPress={() =>
+                    Alert.alert(stat.label, `Valor atual: ${stat.value} (${stat.diff})`)
+                  }
+                  activeOpacity={0.7}
                 >
                   <View style={styles.statIconCircle}>
                     {stat.icon === 'clock' && (
@@ -180,7 +204,7 @@ export default function StudentAreaScreen() {
                   </View>
 
                   <Text style={styles.statDiff}>{stat.diff}</Text>
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
           </View>
@@ -189,16 +213,32 @@ export default function StudentAreaScreen() {
 
       {/* Bottom Navigation Bar */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
           <Feather name="home" size={22} color="#8b5cf6" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/equipamentos')}
+          activeOpacity={0.7}
+        >
           <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/explore')}
+          activeOpacity={0.7}
+        >
           <Feather name="bar-chart-2" size={22} color="#9ca3af" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/assinatura')}
+          activeOpacity={0.7}
+        >
           <Feather name="user" size={22} color="#9ca3af" />
         </TouchableOpacity>
       </View>
@@ -233,7 +273,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 24,
   },
-  /* Hero Banner */
   heroBanner: {
     backgroundColor: '#0b0910',
     paddingTop: 14,
@@ -315,7 +354,6 @@ const styles = StyleSheet.create({
     transform: [{ skewX: '-25deg' }],
     borderRadius: 2,
   },
-  /* Cards Area */
   cardsArea: {
     paddingHorizontal: 14,
     paddingTop: 18,
@@ -347,7 +385,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#7c3aed',
   },
-  /* Lista de exercícios */
   exerciseList: {
     gap: 10,
   },
@@ -389,7 +426,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6b7280',
   },
-  /* Resumo da semana */
   progressSection: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -431,7 +467,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#6b7280',
   },
-  /* Estatísticas */
   statsList: {
     marginTop: 4,
   },
@@ -473,7 +508,6 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     fontWeight: '500',
   },
-  /* Bottom Nav */
   bottomNav: {
     backgroundColor: '#0b0c10',
     flexDirection: 'row',

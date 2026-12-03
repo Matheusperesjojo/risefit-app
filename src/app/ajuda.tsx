@@ -8,7 +8,9 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function AjudaContatoScreen() {
@@ -21,23 +23,65 @@ export default function AjudaContatoScreen() {
   const [msgContato, setMsgContato] = useState('');
 
   const faqs = [
-    'Como faço para alterar meu plano?',
-    'Como funciona a revisão do dia?',
-    'Posso cancelar meu plano?',
-    'Como acompanho meus pagamentos?',
+    {
+      pergunta: 'Como faço para alterar meu plano?',
+      rota: '/alteraplano' as const,
+    },
+    {
+      pergunta: 'Como funciona a revisão do dia?',
+      rota: '/areadoaluno' as const,
+    },
+    {
+      pergunta: 'Posso cancelar meu plano?',
+      rota: '/cancelamento' as const,
+    },
+    {
+      pergunta: 'Como acompanho meus pagamentos?',
+      rota: '/assinatura' as const,
+    },
   ];
+
+  const handleEnviarCandidatura = () => {
+    if (!nomeTrabalhe.trim() || !emailTrabalhe.trim()) {
+      Alert.alert('Atenção', 'Preencha seu nome e e-mail para enviar a candidatura.');
+      return;
+    }
+    Alert.alert('Candidatura enviada', 'Recebemos seus dados para análise da equipe.');
+    setNomeTrabalhe('');
+    setEmailTrabalhe('');
+    setMsgTrabalhe('');
+  };
+
+  const handleEnviarMensagem = () => {
+    if (!nomeContato.trim() || !emailContato.trim() || !msgContato.trim()) {
+      Alert.alert('Atenção', 'Preencha nome, e-mail e mensagem antes de enviar.');
+      return;
+    }
+    Alert.alert('Mensagem enviada', 'Nossa equipe responderá em até 24h úteis.');
+    setNomeContato('');
+    setEmailContato('');
+    setMsgContato('');
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
-        <Ionicons name="menu" size={24} color="#FFF" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
+          <Ionicons name="menu" size={24} color="#FFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Voltar */}
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/assinatura'))}
+          activeOpacity={0.7}
+        >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
           <Text style={styles.backText}>Minha conta</Text>
         </TouchableOpacity>
@@ -67,13 +111,20 @@ export default function AjudaContatoScreen() {
             value={emailTrabalhe}
             onChangeText={setEmailTrabalhe}
             keyboardType="email-address"
+            autoCapitalize="none"
           />
 
           <Text style={styles.label}>Área de interesse</Text>
-          <View style={styles.selectBox}>
+          <TouchableOpacity
+            style={styles.selectBox}
+            onPress={() =>
+              Alert.alert('Área de interesse', 'Suporte, Atendimento ou Operação RiseFit.')
+            }
+            activeOpacity={0.7}
+          >
             <Text style={styles.placeholderText}>Selecione uma área</Text>
             <Ionicons name="chevron-down" size={18} color="#6B7280" />
-          </View>
+          </TouchableOpacity>
 
           <Text style={styles.label}>Mensagem</Text>
           <TextInput
@@ -84,7 +135,11 @@ export default function AjudaContatoScreen() {
             multiline
           />
 
-          <TouchableOpacity style={styles.primaryButton}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleEnviarCandidatura}
+            activeOpacity={0.85}
+          >
             <Text style={styles.primaryButtonText}>Enviar candidatura</Text>
           </TouchableOpacity>
 
@@ -115,13 +170,20 @@ export default function AjudaContatoScreen() {
             value={emailContato}
             onChangeText={setEmailContato}
             keyboardType="email-address"
+            autoCapitalize="none"
           />
 
           <Text style={styles.label}>Assunto</Text>
-          <View style={styles.selectBox}>
+          <TouchableOpacity
+            style={styles.selectBox}
+            onPress={() =>
+              Alert.alert('Assunto', 'Dúvida sobre assinatura, pagamento, treino ou conta.')
+            }
+            activeOpacity={0.7}
+          >
             <Text style={styles.placeholderText}>Selecione um assunto</Text>
             <Ionicons name="chevron-down" size={18} color="#6B7280" />
-          </View>
+          </TouchableOpacity>
 
           <Text style={styles.label}>Mensagem</Text>
           <TextInput
@@ -132,7 +194,11 @@ export default function AjudaContatoScreen() {
             multiline
           />
 
-          <TouchableOpacity style={styles.primaryButton}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleEnviarMensagem}
+            activeOpacity={0.85}
+          >
             <Text style={styles.primaryButtonText}>Enviar mensagem</Text>
           </TouchableOpacity>
 
@@ -150,7 +216,11 @@ export default function AjudaContatoScreen() {
             Encontre respostas rápidas sobre os principais recursos da sua conta RiseFit.
           </Text>
 
-          <View style={styles.helpItem}>
+          <TouchableOpacity
+            style={styles.helpItem}
+            onPress={() => router.push('/alteraplano')}
+            activeOpacity={0.7}
+          >
             <View style={styles.iconBadge}>
               <Ionicons name="card-outline" size={18} color="#FFF" />
             </View>
@@ -158,9 +228,13 @@ export default function AjudaContatoScreen() {
               <Text style={styles.helpTitle}>Planos e assinaturas</Text>
               <Text style={styles.helpDesc}>Detalhes sobre planos, renovação, upgrades e benefícios.</Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
-          <View style={styles.helpItem}>
+          <TouchableOpacity
+            style={styles.helpItem}
+            onPress={() => router.push('/assinatura')}
+            activeOpacity={0.7}
+          >
             <View style={styles.iconBadge}>
               <Ionicons name="wallet-outline" size={18} color="#FFF" />
             </View>
@@ -168,9 +242,13 @@ export default function AjudaContatoScreen() {
               <Text style={styles.helpTitle}>Pagamentos e cobranças</Text>
               <Text style={styles.helpDesc}>Dúvidas sobre cobranças, métodos de pagamento e recibos.</Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
-          <View style={styles.helpItem}>
+          <TouchableOpacity
+            style={styles.helpItem}
+            onPress={() => router.push('/assinatura')}
+            activeOpacity={0.7}
+          >
             <View style={styles.iconBadge}>
               <Ionicons name="shield-checkmark-outline" size={18} color="#FFF" />
             </View>
@@ -178,9 +256,13 @@ export default function AjudaContatoScreen() {
               <Text style={styles.helpTitle}>Privacidade e dados</Text>
               <Text style={styles.helpDesc}>Saiba como tratamos os seus dados pessoais e de saúde.</Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
-          <View style={styles.helpItem}>
+          <TouchableOpacity
+            style={styles.helpItem}
+            onPress={() => router.push('/areadoaluno')}
+            activeOpacity={0.7}
+          >
             <View style={styles.iconBadge}>
               <MaterialCommunityIcons name="dumbbell" size={18} color="#FFF" />
             </View>
@@ -188,7 +270,7 @@ export default function AjudaContatoScreen() {
               <Text style={styles.helpTitle}>Treinos físicos e progresso</Text>
               <Text style={styles.helpDesc}>Veja como acompanhar treinos, metas e evolução no app.</Text>
             </View>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Card 4: Perguntas frequentes */}
@@ -199,8 +281,13 @@ export default function AjudaContatoScreen() {
           </Text>
 
           {faqs.map((item, idx) => (
-            <TouchableOpacity key={idx} style={styles.faqRow}>
-              <Text style={styles.faqText}>{item}</Text>
+            <TouchableOpacity
+              key={idx}
+              style={styles.faqRow}
+              onPress={() => router.push(item.rota)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.faqText}>{item.pergunta}</Text>
               <Ionicons name="chevron-down" size={18} color="#6B7280" />
             </TouchableOpacity>
           ))}
@@ -209,10 +296,18 @@ export default function AjudaContatoScreen() {
 
       {/* Bottom Nav */}
       <View style={styles.bottomNav}>
-        <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
+          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/equipamentos')} activeOpacity={0.7}>
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/areadoaluno')} activeOpacity={0.7}>
+          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
+          <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );

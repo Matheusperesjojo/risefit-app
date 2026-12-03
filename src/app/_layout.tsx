@@ -1,11 +1,11 @@
 
 import { Stack } from 'expo-router';
 
-export default function Layout() {
+export default function RootLayout() {
   return (
     <Stack
       screenOptions={{
-        headerShown: false,
+        headerShown: false, // Mantém o cabeçalho próprio das tuas telas
       }}
     />
   );

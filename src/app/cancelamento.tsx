@@ -17,10 +17,14 @@ export default function RevisarCancelamentoScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <View style={styles.logoContainer}>
+        <TouchableOpacity
+          style={styles.logoContainer}
+          onPress={() => router.push('/')}
+          activeOpacity={0.8}
+        >
           <Text style={styles.logoRise}>Rise</Text>
           <Text style={styles.logoFit}>Fit</Text>
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={() => router.push('/areadoaluno')}
           accessibilityRole="button"
@@ -80,16 +84,16 @@ export default function RevisarCancelamentoScreen() {
         </View>
 
         {/* Checkbox de confirmação */}
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.checkboxContainer}
           onPress={() => setAgreeCancel(!agreeCancel)}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: agreeCancel }}
         >
-          <Ionicons 
-            name={agreeCancel ? "checkbox" : "square-outline"} 
-            size={20} 
-            color={agreeCancel ? "#7C3AED" : "#9CA3AF"} 
+          <Ionicons
+            name={agreeCancel ? 'checkbox' : 'square-outline'}
+            size={20}
+            color={agreeCancel ? '#7C3AED' : '#9CA3AF'}
           />
           <Text style={styles.checkboxLabel}>
             Entendo que estou solicitando a revisão do cancelamento, não o cancelamento imediato.

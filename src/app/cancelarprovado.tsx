@@ -8,6 +8,7 @@ import {
   StyleSheet,
   SafeAreaView,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function CancelamentoRegistradoScreen() {
@@ -15,13 +16,21 @@ export default function CancelamentoRegistradoScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
-        <Ionicons name="menu" size={24} color="#FFF" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+          <Ionicons name="menu" size={24} color="#FFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Voltar */}
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/assinatura'))}
+          activeOpacity={0.7}
+        >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
           <Text style={styles.backText}>Minha conta</Text>
         </TouchableOpacity>
@@ -58,21 +67,37 @@ export default function CancelamentoRegistradoScreen() {
         </View>
 
         {/* Botões */}
-        <TouchableOpacity style={styles.primaryButton}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => router.push('/assinatura')}
+          activeOpacity={0.85}
+        >
           <Text style={styles.primaryButtonText}>Voltar para minha conta</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.linkAction}>
+        <TouchableOpacity
+          style={styles.linkAction}
+          onPress={() => router.push('/ajuda')}
+          activeOpacity={0.7}
+        >
           <Text style={styles.linkActionText}>Falar com a equipe de atendimento {'>'}</Text>
         </TouchableOpacity>
       </ScrollView>
 
       {/* Bottom Nav */}
       <View style={styles.bottomNav}>
-        <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
+          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/equipamentos')} activeOpacity={0.7}>
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/areadoaluno')} activeOpacity={0.7}>
+          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
+          <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );

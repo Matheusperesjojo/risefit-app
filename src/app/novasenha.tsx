@@ -11,7 +11,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 
 export default function ResetPasswordScreen() {
@@ -21,8 +23,21 @@ export default function ResetPasswordScreen() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleSavePassword = () => {
-    // Adicione aqui a sua lógica de validação e envio para a API
-    console.log({ newPassword, confirmPassword });
+    if (newPassword.length < 8) {
+      Alert.alert('Senha curta', 'Use pelo menos 8 caracteres, com letras e números.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      Alert.alert('Senhas diferentes', 'A confirmação da senha deve ser igual à nova senha.');
+      return;
+    }
+
+    Alert.alert('Senha atualizada', 'Sua nova senha foi salva com sucesso!', [
+      {
+        text: 'Ir para o login',
+        onPress: () => router.replace('/'),
+      },
+    ]);
   };
 
   return (
@@ -31,12 +46,18 @@ export default function ResetPasswordScreen() {
 
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Image
-          source={{ uri: '' }} // Coloque aqui o link da logo do topo
-          style={styles.topLogo}
-          resizeMode="contain"
-        />
-        <TouchableOpacity style={styles.menuButton} activeOpacity={0.7}>
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image
+            source={{ uri: '' }} // Coloque aqui o link da logo do topo
+            style={styles.topLogo}
+            resizeMode="contain"
+          />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.menuButton}
+          onPress={() => router.push('/ajuda')}
+          activeOpacity={0.7}
+        >
           <Feather name="menu" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
@@ -127,7 +148,17 @@ export default function ResetPasswordScreen() {
           </TouchableOpacity>
 
           {/* Link Voltar */}
-          <TouchableOpacity style={styles.backLinkContainer} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.backLinkContainer}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/');
+              }
+            }}
+            activeOpacity={0.7}
+          >
             <Text style={styles.backLinkText}>Voltar para o login</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -135,16 +166,32 @@ export default function ResetPasswordScreen() {
 
       {/* Bottom Navigation Bar */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
           <Feather name="home" size={22} color="#8b5cf6" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/equipamentos')}
+          activeOpacity={0.7}
+        >
           <MaterialCommunityIconsFallback />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/explore')}
+          activeOpacity={0.7}
+        >
           <Feather name="bar-chart-2" size={22} color="#9ca3af" />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => router.push('/areadoaluno')}
+          activeOpacity={0.7}
+        >
           <Feather name="user" size={22} color="#9ca3af" />
         </TouchableOpacity>
       </View>

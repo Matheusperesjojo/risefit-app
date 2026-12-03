@@ -7,7 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Alert,
 } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function GerenciarAssinaturaScreen() {
@@ -15,13 +17,21 @@ export default function GerenciarAssinaturaScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
-        <Ionicons name="menu" size={24} color="#FFF" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+          <Image source={{ uri: '' }} style={styles.logoImage} resizeMode="contain" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/ajuda')} activeOpacity={0.7}>
+          <Ionicons name="menu" size={24} color="#FFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Voltar */}
-        <TouchableOpacity style={styles.backButton}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/areadoaluno'))}
+          activeOpacity={0.7}
+        >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
           <Text style={styles.backText}>Minha conta</Text>
         </TouchableOpacity>
@@ -48,11 +58,19 @@ export default function GerenciarAssinaturaScreen() {
           <Text style={styles.label}>Telefone</Text>
           <Text style={styles.valueBold}>(11) 9****-****</Text>
 
-          <TouchableOpacity style={styles.outlineButton}>
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => Alert.alert('Editar dados', 'Edição de dados cadastrais em breve.')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.outlineButtonText}>Editar dados</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.outlineButton}>
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => router.push('/areadoaluno')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.outlineButtonText}>Ir para a conta</Text>
           </TouchableOpacity>
         </View>
@@ -78,11 +96,19 @@ export default function GerenciarAssinaturaScreen() {
           <Text style={styles.label}>Pagamento</Text>
           <Text style={styles.valueBold}>Cartão de crédito</Text>
 
-          <TouchableOpacity style={styles.primaryButton}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => router.push('/alteraplano')}
+            activeOpacity={0.85}
+          >
             <Text style={styles.primaryButtonText}>Alterar plano</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.outlineButton}>
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => router.push('/alteraplano')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.outlineButtonText}>Detalhes do plano</Text>
           </TouchableOpacity>
         </View>
@@ -103,11 +129,19 @@ export default function GerenciarAssinaturaScreen() {
           <Text style={styles.label}>Último acesso</Text>
           <Text style={styles.valueBold}>Hoje, 09:42</Text>
 
-          <TouchableOpacity style={styles.outlineButton}>
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => router.push('/novasenha')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.outlineButtonText}>Atualizar segurança</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.outlineButton}>
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => Alert.alert('Histórico de acesso', 'Último acesso registrado hoje às 09:42.')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.outlineButtonText}>Ver histórico</Text>
           </TouchableOpacity>
         </View>
@@ -128,11 +162,19 @@ export default function GerenciarAssinaturaScreen() {
           <Text style={styles.label}>Canal</Text>
           <Text style={styles.valueBold}>Formulário de contato</Text>
 
-          <TouchableOpacity style={styles.primaryButton}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => router.push('/ajuda')}
+            activeOpacity={0.85}
+          >
             <Text style={styles.primaryButtonText}>Falar com suporte</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.outlineButton}>
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => router.push('/ajuda')}
+            activeOpacity={0.7}
+          >
             <Text style={styles.outlineButtonText}>Perguntas frequentes</Text>
           </TouchableOpacity>
         </View>
@@ -153,11 +195,19 @@ export default function GerenciarAssinaturaScreen() {
 
           <View style={styles.nextStepsBox}>
             <Text style={styles.nextStepsTitle}>Próximos passos</Text>
-            <TouchableOpacity style={styles.outlineButton}>
+            <TouchableOpacity
+              style={styles.outlineButton}
+              onPress={() => Alert.alert('Plano mantido', 'Seu plano Personalizado continua ativo.')}
+              activeOpacity={0.7}
+            >
               <Text style={styles.outlineButtonText}>Manter meu plano</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.dangerButton}>
+            <TouchableOpacity
+              style={styles.dangerButton}
+              onPress={() => router.push('/cancelamento')}
+              activeOpacity={0.85}
+            >
               <Text style={styles.dangerButtonText}>Solicitar cancelamento</Text>
             </TouchableOpacity>
 
@@ -170,10 +220,18 @@ export default function GerenciarAssinaturaScreen() {
 
       {/* Bottom Nav */}
       <View style={styles.bottomNav}>
-        <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
+          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/equipamentos')} activeOpacity={0.7}>
+          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/areadoaluno')} activeOpacity={0.7}>
+          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/assinatura')} activeOpacity={0.7}>
+          <Ionicons name="person-outline" size={22} color="#8E8E93" />
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
