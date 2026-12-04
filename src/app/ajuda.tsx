@@ -15,7 +15,8 @@ import {
   Modal,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
+import { BarraInferior } from '../components/BarraInferior';
 
 export default function ContactSupportScreen() {
   const [name, setName] = useState('');
@@ -226,36 +227,7 @@ export default function ContactSupportScreen() {
       </KeyboardAvoidingView>
 
       {/* Bottom Navigation Bar */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/areadoaluno' as any)}
-          activeOpacity={0.7}
-        >
-          <Feather name="home" size={22} color="#8b5cf6" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/equipamentos' as any)}
-          activeOpacity={0.7}
-        >
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/explore' as any)}
-          activeOpacity={0.7}
-        >
-          <Feather name="bar-chart-2" size={22} color="#9ca3af" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/editarcontato' as any)}
-          activeOpacity={0.7}
-        >
-          <Feather name="user" size={22} color="#9ca3af" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -541,20 +513,6 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontSize: 15,
     fontWeight: '700',
-  },
-  bottomNav: {
-    backgroundColor: '#0b0c10',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#1f2937',
-  },
-  navItem: {
-    padding: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   drawerOverlay: {
     flex: 1,

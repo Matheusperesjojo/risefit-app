@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   StyleSheet,
   Text,
   View,
@@ -10,36 +11,192 @@ import {
   StatusBar,
   Alert,
   Modal,
-} from 'react-native';
-import { router } from 'expo-router';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-
-interface ExerciseItem {
-  id: number;
-  name: string;
-  details: string;
-}
-
-const TODAY_EXERCISES: ExerciseItem[] = [
-  { id: 1, name: 'Barra fixa', details: '3 séries · 10 repetições' },
-  { id: 2, name: 'Remada curvada', details: '4 séries · 12 repetições' },
-  { id: 3, name: 'Puxada alta', details: '3 séries · 8 a 12 repetições' },
-  { id: 4, name: 'Rosca direta', details: '3 séries · 8 a 12 repetições' },
-  { id: 5, name: 'Rosca alternada', details: '3 séries · 10 a 12 repetições' },
-];
-
-const WEEKLY_STATS = [
-  { id: 'time', label: 'Tempo de treino', value: '0h 00min', diff: '-0%', icon: 'clock' as const },
-  { id: 'calories', label: 'Calorias gastas', value: '0 kcal', diff: '-0%', icon: 'flame' as const },
-  { id: 'load', label: 'Carga total', value: '0 kg', diff: '-0%', icon: 'weight' as const },
-];
+} from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import {
+  obterPlanosTreinoAPI,
+  obterProgressoAlunoAPI,
+  registrarConclusaoProgressoAPI,
+  type PlanoTreinoAPI,
+  type PlanoTreinoExercicioAPI,
+  type ProgressoAlunoAPI,
+} from "../services/api";
+import { useSessao } from "../services/sessao";
+import { BarraInferior } from "../components/BarraInferior";
+import {
+  AnelProgresso,
+  calcularPercentualProgresso,
+} from "../components/AnelProgresso";
+import {
+  calcularResumoSemanal,
+  formatarDescanso,
+  formatarDetalhesExercicio,
+  formatarDuracao,
+  obterDivisoesDoPlano,
+} from "../services/treinos";
 
 export default function StudentAreaScreen() {
   const [menuAberto, setMenuAberto] = useState(false);
+  const [planos, setPlanos] = useState<PlanoTreinoAPI[]>([]);
+  const [progresso, setProgresso] = useState<ProgressoAlunoAPI | null>(null);
+  const [carregandoDados, setCarregandoDados] = useState(true);
+  const [erroDados, setErroDados] = useState<string | null>(null);
+  const [diaSelecionado, setDiaSelecionado] = useState<number | null>(null);
+  const [exercicioSelecionado, setExercicioSelecionado] =
+    useState<PlanoTreinoExercicioAPI | null>(null);
+  const [concluindoTreino, setConcluindoTreino] = useState(false);
+  const { carregando, usuario } = useSessao();
+
+  useEffect(() => {
+    if (!carregando && !usuario) {
+      router.replace("/acessesuaconta?modo=cadastro");
+    }
+  }, [carregando, usuario]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const usuarioId = usuario?.id;
+      if (!usuarioId) return;
+
+      let ativo = true;
+      const carregarDados = async () => {
+        try {
+          const [listaPlanos, dadosProgresso] = await Promise.all([
+            obterPlanosTreinoAPI(usuarioId),
+            obterProgressoAlunoAPI(usuarioId),
+          ]);
+          if (!ativo) return;
+          setPlanos(listaPlanos);
+          setProgresso(dadosProgresso);
+          setErroDados(null);
+        } catch (error) {
+          if (!ativo) return;
+          setErroDados(
+            error instanceof Error
+              ? error.message
+              : "Não foi possível carregar seus treinos e progresso.",
+          );
+        } finally {
+          if (ativo) {
+            setCarregandoDados(false);
+          }
+        }
+      };
+
+      void carregarDados();
+
+      return () => {
+        ativo = false;
+      };
+    }, [usuario?.id]),
+  );
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
     router.push(rota as any);
+  };
+
+  if (carregando || !usuario) {
+    return (
+      <SafeAreaView style={styles.loadingContainer}>
+        <StatusBar barStyle="light-content" />
+        <ActivityIndicator size="large" color="#7c3aed" />
+      </SafeAreaView>
+    );
+  }
+
+  const planoAtivo = planos.find((p) => p.ativo) ?? planos[0] ?? null;
+  const divisoes = obterDivisoesDoPlano(planoAtivo);
+  const resumoSemana = calcularResumoSemanal(progresso, divisoes.length);
+  const percentualSemana = calcularPercentualProgresso(
+    resumoSemana.treinosConcluidos,
+    resumoSemana.metaTreinos,
+  );
+
+  const proximaDivisaoPendente =
+    divisoes.find((d) => !resumoSemana.diasTreinoConcluidos.has(d.dia)) ??
+    null;
+
+  const divisaoAtiva =
+    (diaSelecionado !== null
+      ? divisoes.find((d) => d.dia === diaSelecionado)
+      : null) ??
+    proximaDivisaoPendente ??
+    divisoes[0] ??
+    null;
+
+  const treinoAtualConcluido = Boolean(
+    divisaoAtiva && resumoSemana.diasTreinoConcluidos.has(divisaoAtiva.dia),
+  );
+
+  const weeklyStats = [
+    {
+      id: "time",
+      label: "Tempo de treino",
+      value: formatarDuracao(resumoSemana.totalDuracaoSeg),
+      diff: `${resumoSemana.treinosConcluidos} sessão(ões)`,
+      icon: "clock" as const,
+    },
+    {
+      id: "calories",
+      label: "Calorias gastas",
+      value: `${resumoSemana.totalCaloriasKcal} kcal`,
+      diff: "Esta semana",
+      icon: "flame" as const,
+    },
+    {
+      id: "weight",
+      label: "Peso atual",
+      value:
+        progresso?.pesoKg !== null && progresso?.pesoKg !== undefined
+          ? `${String(progresso.pesoKg).replace(".", ",")} kg`
+          : "Não informado",
+      diff: "Atualizar em Progresso",
+      icon: "weight" as const,
+    },
+  ];
+
+  const handleConcluirTreino = async () => {
+    if (!usuario?.id || !divisaoAtiva || !planoAtivo || concluindoTreino)
+      return;
+
+    const duracaoEstimadaSeg = Math.max(
+      1800,
+      divisaoAtiva.exercicios.length * 420,
+    );
+    const caloriasEstimadas = Math.max(
+      180,
+      divisaoAtiva.exercicios.length * 55,
+    );
+
+    try {
+      setConcluindoTreino(true);
+      await registrarConclusaoProgressoAPI(usuario.id, {
+        planoId: planoAtivo.id,
+        dia: divisaoAtiva.dia,
+        codigoTreino: divisaoAtiva.codigo,
+        tipo: "treino",
+        duracaoSeg: duracaoEstimadaSeg,
+        caloriasKcal: caloriasEstimadas,
+      });
+
+      const progressoAtualizado = await obterProgressoAlunoAPI(usuario.id);
+      setProgresso(progressoAtualizado);
+      Alert.alert(
+        "Treino concluído!",
+        `${divisaoAtiva.codigo} registrado no seu progresso semanal.`,
+      );
+    } catch (error) {
+      Alert.alert(
+        "Erro ao registrar treino",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível registrar a conclusão do treino.",
+      );
+    } finally {
+      setConcluindoTreino(false);
+    }
   };
 
   return (
@@ -48,9 +205,9 @@ export default function StudentAreaScreen() {
 
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.8}>
+        <TouchableOpacity onPress={() => router.push("/")} activeOpacity={0.8}>
           <Image
-            source={require('../../assets/risetoper.png')}
+            source={require("../../assets/risetoper.png")}
             style={styles.topLogo}
             resizeMode="contain"
           />
@@ -76,7 +233,7 @@ export default function StudentAreaScreen() {
           <View style={styles.heroImageWrapper}>
             <Image
               source={{
-                uri: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80',
+                uri: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80",
               }}
               style={styles.heroImage}
               resizeMode="cover"
@@ -108,48 +265,139 @@ export default function StudentAreaScreen() {
         <View style={styles.cardsArea}>
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>Treino de hoje</Text>
+              <View>
+                <Text style={styles.cardTitle}>Treino de hoje</Text>
+                {divisaoAtiva && (
+                  <Text style={styles.cardSubLabel}>
+                    {divisaoAtiva.titulo !== divisaoAtiva.codigo
+                      ? `${divisaoAtiva.codigo} — ${divisaoAtiva.titulo}`
+                      : divisaoAtiva.codigo}
+                  </Text>
+                )}
+              </View>
               <TouchableOpacity
-                onPress={() => router.push('/equipamentos')}
+                onPress={() => router.push("/explore")}
                 activeOpacity={0.7}
               >
                 <Text style={styles.linkText}>Ver todos →</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.exerciseList}>
-              {TODAY_EXERCISES.map((item) => (
+            {divisoes.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.divisoesTabs}
+              >
+                {divisoes.map((div) => {
+                  const selecionada = divisaoAtiva?.dia === div.dia;
+                  const feita = resumoSemana.diasTreinoConcluidos.has(div.dia);
+                  return (
+                    <TouchableOpacity
+                      key={div.dia}
+                      style={[
+                        styles.divisaoChip,
+                        selecionada && styles.divisaoChipActive,
+                      ]}
+                      onPress={() => setDiaSelecionado(div.dia)}
+                      activeOpacity={0.75}
+                    >
+                      <Text
+                        style={[
+                          styles.divisaoChipText,
+                          selecionada && styles.divisaoChipTextActive,
+                        ]}
+                      >
+                        {div.codigo}
+                        {feita ? " ✓" : ""}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {carregandoDados ? (
+              <View style={styles.cardLoadingBox}>
+                <ActivityIndicator size="small" color="#7c3aed" />
+                <Text style={styles.cardEmptyText}>
+                  Carregando seu treino...
+                </Text>
+              </View>
+            ) : erroDados ? (
+              <Text style={styles.cardErrorText}>{erroDados}</Text>
+            ) : !divisaoAtiva || divisaoAtiva.exercicios.length === 0 ? (
+              <Text style={styles.cardEmptyText}>
+                Você ainda não possui um plano de treino vinculado à sua conta.
+              </Text>
+            ) : (
+              <>
+                <View style={styles.exerciseList}>
+                  {divisaoAtiva.exercicios.map((item) => {
+                    const nomeExercicio =
+                      item.exercicio?.nome ?? `Exercício ${item.ordem}`;
+
+                    return (
+                      <TouchableOpacity
+                        key={item.id}
+                        style={styles.exerciseRow}
+                        onPress={() => setExercicioSelecionado(item)}
+                        activeOpacity={0.7}
+                      >
+                        <View style={styles.numberCircle}>
+                          <Text style={styles.numberCircleText}>
+                            {item.ordem}
+                          </Text>
+                        </View>
+
+                        <View style={styles.exerciseInfo}>
+                          <Text style={styles.exerciseName}>
+                            {nomeExercicio}
+                          </Text>
+                          <Text style={styles.exerciseDetails}>
+                            {formatarDetalhesExercicio(item)}
+                          </Text>
+                        </View>
+
+                        <Feather
+                          name="chevron-right"
+                          size={18}
+                          color="#6b7280"
+                        />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
                 <TouchableOpacity
-                  key={item.id}
-                  style={styles.exerciseRow}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/equipamentos',
-                      params: { exercicio: item.name },
-                    })
-                  }
-                  activeOpacity={0.7}
+                  style={[
+                    styles.completeWorkoutButton,
+                    treinoAtualConcluido && styles.completeWorkoutButtonDone,
+                    concluindoTreino && styles.completeWorkoutButtonDisabled,
+                  ]}
+                  onPress={handleConcluirTreino}
+                  activeOpacity={0.85}
+                  disabled={concluindoTreino}
                 >
-                  <View style={styles.numberCircle}>
-                    <Text style={styles.numberCircleText}>{item.id}</Text>
-                  </View>
-
-                  <View style={styles.exerciseInfo}>
-                    <Text style={styles.exerciseName}>{item.name}</Text>
-                    <Text style={styles.exerciseDetails}>{item.details}</Text>
-                  </View>
-
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  {concluindoTreino ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.completeWorkoutButtonText}>
+                      {treinoAtualConcluido
+                        ? `${divisaoAtiva.codigo} concluído esta semana ✓`
+                        : `Concluir ${divisaoAtiva.codigo}`}
+                    </Text>
+                  )}
                 </TouchableOpacity>
-              ))}
-            </View>
+              </>
+            )}
           </View>
 
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>Resumo da semana</Text>
               <TouchableOpacity
-                onPress={() => router.push('/explore')}
+                onPress={() => router.push("/explore")}
                 activeOpacity={0.7}
               >
                 <Text style={styles.linkText}>Ver detalhes →</Text>
@@ -157,42 +405,104 @@ export default function StudentAreaScreen() {
             </View>
 
             <View style={styles.progressSection}>
-              <View style={styles.ringOuter}>
-                <View style={styles.ringInner}>
-                  <Text style={styles.ringText}>
-                    <Text style={styles.ringBold}>0</Text>/5
-                  </Text>
-                </View>
-              </View>
+              <AnelProgresso
+                concluidos={resumoSemana.treinosConcluidos}
+                meta={resumoSemana.metaTreinos}
+              />
 
               <View style={styles.progressLabels}>
-                <Text style={styles.progressTitle}>Treino</Text>
-                <Text style={styles.progressSubtitle}>Treinos concluídos</Text>
+                <Text style={styles.progressTitle}>
+                  Treino ({percentualSemana}%)
+                </Text>
+                <Text style={styles.progressSubtitle}>
+                  {percentualSemana >= 100
+                    ? "Meta semanal concluída!"
+                    : "Treinos concluídos na semana"}
+                </Text>
               </View>
             </View>
 
+            {proximaDivisaoPendente && planoAtivo && (
+              <TouchableOpacity
+                style={[
+                  styles.quickProgressButton,
+                  concluindoTreino && styles.completeWorkoutButtonDisabled,
+                ]}
+                onPress={async () => {
+                  if (concluindoTreino) return;
+                  try {
+                    setConcluindoTreino(true);
+                    await registrarConclusaoProgressoAPI(usuario.id, {
+                      planoId: planoAtivo.id,
+                      dia: proximaDivisaoPendente.dia,
+                      codigoTreino: proximaDivisaoPendente.codigo,
+                      tipo: "treino",
+                      duracaoSeg: Math.max(
+                        1800,
+                        proximaDivisaoPendente.exercicios.length * 420,
+                      ),
+                      caloriasKcal: Math.max(
+                        180,
+                        proximaDivisaoPendente.exercicios.length * 55,
+                      ),
+                    });
+                    const progressoAtualizado =
+                      await obterProgressoAlunoAPI(usuario.id);
+                    setProgresso(progressoAtualizado);
+                    Alert.alert(
+                      "Treino registrado!",
+                      `${proximaDivisaoPendente.codigo} adicionado ao resumo semanal.`,
+                    );
+                  } catch (error) {
+                    Alert.alert(
+                      "Erro ao registrar treino",
+                      error instanceof Error
+                        ? error.message
+                        : "Não foi possível registrar a conclusão.",
+                    );
+                  } finally {
+                    setConcluindoTreino(false);
+                  }
+                }}
+                activeOpacity={0.85}
+                disabled={concluindoTreino}
+              >
+                <Text style={styles.quickProgressButtonText}>
+                  {concluindoTreino
+                    ? "Registrando..."
+                    : `Registrar ${proximaDivisaoPendente.codigo} agora`}
+                </Text>
+              </TouchableOpacity>
+            )}
+
             <View style={styles.statsList}>
-              {WEEKLY_STATS.map((stat, index) => (
+              {weeklyStats.map((stat, index) => (
                 <TouchableOpacity
                   key={stat.id}
                   style={[
                     styles.statRow,
-                    index === WEEKLY_STATS.length - 1 && styles.statRowLast,
+                    index === weeklyStats.length - 1 && styles.statRowLast,
                   ]}
-                  onPress={() =>
-                    Alert.alert(stat.label, `Valor atual: ${stat.value} (${stat.diff})`)
-                  }
+                  onPress={() => router.push("/explore")}
                   activeOpacity={0.7}
                 >
                   <View style={styles.statIconCircle}>
-                    {stat.icon === 'clock' && (
+                    {stat.icon === "clock" && (
                       <Feather name="clock" size={18} color="#374151" />
                     )}
-                    {stat.icon === 'flame' && (
-                      <MaterialCommunityIcons name="fire" size={19} color="#374151" />
+                    {stat.icon === "flame" && (
+                      <MaterialCommunityIcons
+                        name="fire"
+                        size={19}
+                        color="#374151"
+                      />
                     )}
-                    {stat.icon === 'weight' && (
-                      <MaterialCommunityIcons name="weight" size={18} color="#374151" />
+                    {stat.icon === "weight" && (
+                      <MaterialCommunityIcons
+                        name="weight"
+                        size={18}
+                        color="#374151"
+                      />
                     )}
                   </View>
 
@@ -210,36 +520,78 @@ export default function StudentAreaScreen() {
       </ScrollView>
 
       {/* Bottom Navigation Bar */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Feather name="home" size={22} color="#8b5cf6" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/equipamentos')}
-          activeOpacity={0.7}
-        >
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#9ca3af" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/explore')}
-          activeOpacity={0.7}
-        >
-          <Feather name="bar-chart-2" size={22} color="#9ca3af" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.navItem}
-          onPress={() => router.push('/assinatura')}
-          activeOpacity={0.7}
-        >
-          <Feather name="user" size={22} color="#9ca3af" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
+
+      {/* Modal de detalhes do exercício */}
+      <Modal
+        visible={Boolean(exercicioSelecionado)}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setExercicioSelecionado(null)}
+      >
+        <View style={styles.detailModalOverlay}>
+          <View style={styles.detailModalCard}>
+            <View style={styles.detailModalHeader}>
+              <Text style={styles.detailModalTitle}>
+                {exercicioSelecionado?.exercicio?.nome ||
+                  "Detalhes do exercício"}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setExercicioSelecionado(null)}
+                activeOpacity={0.7}
+              >
+                <Feather name="x" size={22} color="#111827" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {exercicioSelecionado?.exercicio?.grupoMuscular && (
+                <Text style={styles.detailMeta}>
+                  {exercicioSelecionado.exercicio.grupoMuscular} ·{" "}
+                  {exercicioSelecionado.exercicio.nivel}
+                </Text>
+              )}
+
+              <Text style={styles.detailLine}>
+                Séries: {exercicioSelecionado?.series} | Repetições:{" "}
+                {exercicioSelecionado?.repeticoes}
+                {exercicioSelecionado?.carga
+                  ? ` | Carga: ${exercicioSelecionado.carga}`
+                  : ""}{" "}
+                | Descanso:{" "}
+                {formatarDescanso(exercicioSelecionado?.descansoSeg)}
+              </Text>
+
+              {exercicioSelecionado?.observacoes && (
+                <View style={styles.detailSection}>
+                  <Text style={styles.detailSectionTitle}>Observações</Text>
+                  <Text style={styles.detailText}>
+                    {exercicioSelecionado.observacoes}
+                  </Text>
+                </View>
+              )}
+
+              {exercicioSelecionado?.exercicio?.passoAPasso && (
+                <View style={styles.detailSection}>
+                  <Text style={styles.detailSectionTitle}>Passo a passo</Text>
+                  <Text style={styles.detailText}>
+                    {exercicioSelecionado.exercicio.passoAPasso}
+                  </Text>
+                </View>
+              )}
+
+              {exercicioSelecionado?.exercicio?.errosComuns && (
+                <View style={styles.detailSection}>
+                  <Text style={styles.detailSectionTitle}>Erros comuns</Text>
+                  <Text style={styles.detailText}>
+                    {exercicioSelecionado.exercicio.errosComuns}
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -261,21 +613,23 @@ export default function StudentAreaScreen() {
                 <Text style={styles.drawerSectionTitle}>Explorar</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Mais vendidos</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                  <Text style={styles.drawerLinkText}>
+                    Novidades na RiseFit
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
@@ -288,35 +642,35 @@ export default function StudentAreaScreen() {
                 <Text style={styles.drawerSectionTitle}>Categorias</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Roupas</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Suplementos</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Acessórios</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Calçados</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
@@ -329,21 +683,21 @@ export default function StudentAreaScreen() {
                 <Text style={styles.drawerSectionTitle}>Configurações</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/acessesuaconta')}
+                  onPress={() => irPara("/acessesuaconta")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Faça seu login</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/ajuda')}
+                  onPress={() => irPara("/ajuda")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Contato</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/assinatura')}
+                  onPress={() => irPara("/assinatura")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Minha conta</Text>
@@ -358,15 +712,21 @@ export default function StudentAreaScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: "#0d0914",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: '#0d0914',
+    backgroundColor: "#0d0914",
   },
   topBar: {
-    backgroundColor: '#0d0914',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    backgroundColor: "#0d0914",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingVertical: 14,
   },
@@ -379,80 +739,80 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: "#f3f4f6",
   },
   scrollContent: {
     paddingBottom: 24,
   },
   heroBanner: {
-    backgroundColor: '#0b0910',
+    backgroundColor: "#0b0910",
     paddingTop: 14,
     paddingBottom: 26,
     paddingHorizontal: 18,
-    position: 'relative',
-    overflow: 'hidden',
+    position: "relative",
+    overflow: "hidden",
   },
   heroPurpleAccent: {
-    position: 'absolute',
+    position: "absolute",
     top: 10,
     left: 0,
     width: 24,
     height: 90,
-    backgroundColor: '#7c3aed',
-    transform: [{ skewY: '-18deg' }],
+    backgroundColor: "#7c3aed",
+    transform: [{ skewY: "-18deg" }],
   },
   heroImageWrapper: {
-    width: '62%',
+    width: "62%",
     height: 155,
     borderRadius: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: "rgba(255,255,255,0.08)",
   },
   heroImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   dotsGrid: {
-    position: 'absolute',
+    position: "absolute",
     top: 18,
     right: 28,
     gap: 10,
   },
   dotsRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 14,
   },
   dot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: '#6d28d9',
+    backgroundColor: "#6d28d9",
   },
   heroTitleContainer: {
-    position: 'absolute',
+    position: "absolute",
     right: 20,
     top: 78,
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
   },
   heroTitleWhite: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 30,
-    fontWeight: '900',
-    fontStyle: 'italic',
+    fontWeight: "900",
+    fontStyle: "italic",
     letterSpacing: -0.5,
     lineHeight: 32,
   },
   heroTitlePurple: {
-    color: '#7c3aed',
+    color: "#7c3aed",
     fontSize: 34,
-    fontWeight: '900',
-    fontStyle: 'italic',
+    fontWeight: "900",
+    fontStyle: "italic",
     letterSpacing: -0.5,
     lineHeight: 36,
   },
   chevronsContainer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 12,
     left: 56,
     width: 40,
@@ -461,8 +821,8 @@ const styles = StyleSheet.create({
   chevronPurple: {
     width: 14,
     height: 18,
-    backgroundColor: '#7c3aed',
-    transform: [{ skewX: '-25deg' }],
+    backgroundColor: "#7c3aed",
+    transform: [{ skewX: "-25deg" }],
     borderRadius: 2,
   },
   cardsArea: {
@@ -471,122 +831,114 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderRadius: 16,
     padding: 18,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
   },
   cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 16,
   },
   cardTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#111827',
+    fontWeight: "700",
+    color: "#111827",
   },
   linkText: {
     fontSize: 12,
-    fontWeight: '500',
-    color: '#7c3aed',
+    fontWeight: "500",
+    color: "#7c3aed",
   },
   exerciseList: {
     gap: 10,
   },
   exerciseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: "#e5e7eb",
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
   },
   numberCircle: {
     width: 34,
     height: 34,
     borderRadius: 17,
     borderWidth: 1.5,
-    borderColor: '#374151',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#374151",
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 14,
   },
   numberCircleText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#111827',
+    fontWeight: "700",
+    color: "#111827",
   },
   exerciseInfo: {
     flex: 1,
   },
   exerciseName: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#111827',
+    fontWeight: "600",
+    color: "#111827",
     marginBottom: 2,
   },
   exerciseDetails: {
     fontSize: 12,
-    color: '#6b7280',
+    color: "#6b7280",
   },
   progressSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
     gap: 18,
   },
-  ringOuter: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    borderWidth: 9,
-    borderColor: '#d1d5db',
-    alignItems: 'center',
-    justifyContent: 'center',
+  quickProgressButton: {
+    backgroundColor: "#f5f3ff",
+    borderWidth: 1,
+    borderColor: "#ddd6fe",
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: "center",
+    marginBottom: 14,
   },
-  ringInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ringText: {
-    fontSize: 16,
-    color: '#6b7280',
-    fontWeight: '500',
-  },
-  ringBold: {
-    color: '#111827',
-    fontWeight: '700',
+  quickProgressButtonText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#7c3aed",
   },
   progressLabels: {
     flex: 1,
   },
   progressTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
+    fontWeight: "700",
+    color: "#111827",
     marginBottom: 2,
   },
   progressSubtitle: {
     fontSize: 13,
-    color: '#6b7280',
+    color: "#6b7280",
   },
   statsList: {
     marginTop: 4,
   },
   statRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    borderBottomColor: "#f3f4f6",
   },
   statRowLast: {
     borderBottomWidth: 0,
@@ -596,9 +948,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#e5e7eb',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#e5e7eb",
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 14,
   },
   statTextGroup: {
@@ -606,47 +958,33 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 11,
-    color: '#6b7280',
+    color: "#6b7280",
     marginBottom: 2,
   },
   statValue: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#111827',
+    fontWeight: "700",
+    color: "#111827",
   },
   statDiff: {
     fontSize: 11,
-    color: '#6b7280',
-    fontWeight: '500',
-  },
-  bottomNav: {
-    backgroundColor: '#0b0c10',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#1f2937',
-  },
-  navItem: {
-    padding: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
+    color: "#6b7280",
+    fontWeight: "500",
   },
   drawerOverlay: {
     flex: 1,
-    flexDirection: 'row',
-    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    flexDirection: "row",
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
   },
   drawerBackdrop: {
     flex: 1,
   },
   drawerPanel: {
     width: 265,
-    backgroundColor: '#FFFFFF',
-    height: '100%',
+    backgroundColor: "#FFFFFF",
+    height: "100%",
     borderLeftWidth: 1,
-    borderLeftColor: '#E5E7EB',
+    borderLeftColor: "#E5E7EB",
   },
   drawerSection: {
     paddingHorizontal: 22,
@@ -654,8 +992,8 @@ const styles = StyleSheet.create({
   },
   drawerSectionTitle: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: "800",
+    color: "#111827",
     marginBottom: 14,
   },
   drawerLink: {
@@ -663,12 +1001,126 @@ const styles = StyleSheet.create({
   },
   drawerLinkText: {
     fontSize: 15,
-    fontWeight: '400',
-    color: '#374151',
+    fontWeight: "400",
+    color: "#374151",
   },
   drawerDivider: {
     height: 1,
-    backgroundColor: '#D1D5DB',
-    width: '100%',
+    backgroundColor: "#D1D5DB",
+    width: "100%",
+  },
+  cardSubLabel: {
+    fontSize: 12,
+    color: "#6b7280",
+    marginTop: 2,
+  },
+  divisoesTabs: {
+    gap: 8,
+    paddingBottom: 12,
+  },
+  divisaoChip: {
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#ffffff",
+  },
+  divisaoChipActive: {
+    borderColor: "#7c3aed",
+    backgroundColor: "#f5f3ff",
+  },
+  divisaoChipText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#374151",
+  },
+  divisaoChipTextActive: {
+    color: "#7c3aed",
+  },
+  cardLoadingBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 14,
+  },
+  cardEmptyText: {
+    fontSize: 13,
+    color: "#6b7280",
+    lineHeight: 19,
+  },
+  cardErrorText: {
+    fontSize: 13,
+    color: "#dc2626",
+    lineHeight: 19,
+  },
+  completeWorkoutButton: {
+    marginTop: 14,
+    backgroundColor: "#7c3aed",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  completeWorkoutButtonDone: {
+    backgroundColor: "#059669",
+  },
+  completeWorkoutButtonDisabled: {
+    opacity: 0.7,
+  },
+  completeWorkoutButtonText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  detailModalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    justifyContent: "flex-end",
+  },
+  detailModalCard: {
+    backgroundColor: "#ffffff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    maxHeight: "80%",
+  },
+  detailModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  detailModalTitle: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#111827",
+    marginRight: 12,
+  },
+  detailMeta: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#7c3aed",
+    marginBottom: 8,
+  },
+  detailLine: {
+    fontSize: 13,
+    color: "#374151",
+    fontWeight: "600",
+    marginBottom: 12,
+  },
+  detailSection: {
+    marginTop: 10,
+  },
+  detailSectionTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#111827",
+    marginBottom: 4,
+  },
+  detailText: {
+    fontSize: 13,
+    color: "#4b5563",
+    lineHeight: 19,
   },
 });

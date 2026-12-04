@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -15,25 +16,189 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { cadastrarUsuarioAPI, loginAPI } from '../services/api';
+import { salvarSessao } from '../services/sessao';
+import { BarraInferior } from '../components/BarraInferior';
+
+type ModoAuth = 'login' | 'cadastro';
+
+function converterDataNascimentoParaISO(valor: string): string | null {
+  const limpo = valor.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpo)) {
+    const data = new Date(`${limpo}T00:00:00.000Z`);
+    return Number.isNaN(data.getTime()) ? null : limpo;
+  }
+
+  const matchBr = limpo.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (matchBr) {
+    const [, dia, mes, ano] = matchBr;
+    const iso = `${ano}-${mes}-${dia}`;
+    const data = new Date(`${iso}T00:00:00.000Z`);
+    if (
+      Number.isNaN(data.getTime()) ||
+      data.getUTCFullYear() !== Number(ano) ||
+      data.getUTCMonth() + 1 !== Number(mes) ||
+      data.getUTCDate() !== Number(dia)
+    ) {
+      return null;
+    }
+    return iso;
+  }
+
+  return null;
+}
 
 export default function AcesseSuaContaScreen() {
+  const params = useLocalSearchParams<{ modo?: string }>();
+  const [modoSelecionado, setModoSelecionado] = useState<ModoAuth | null>(null);
+  const modo: ModoAuth =
+    modoSelecionado ?? (params.modo === 'cadastro' ? 'cadastro' : 'login');
+
+  // Estados Login
   const [identificador, setIdentificador] = useState('');
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [lembrarAcesso, setLembrarAcesso] = useState(false);
+
+  // Estados Cadastro
+  const [nome, setNome] = useState('');
+  const [emailCadastro, setEmailCadastro] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [dataNascimento, setDataNascimento] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [senhaCadastro, setSenhaCadastro] = useState('');
+  const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [mostrarSenhaCadastro, setMostrarSenhaCadastro] = useState(false);
+
+  const [carregando, setCarregando] = useState(false);
+  const [erroMensagem, setErroMensagem] = useState<string | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
+
+  const alternarModo = (novoModo: ModoAuth) => {
+    setErroMensagem(null);
+    setModoSelecionado(novoModo);
+  };
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
     router.push(rota as any);
   };
 
-  const handleEntrar = () => {
+  const handleEntrar = async () => {
     if (!identificador.trim() || !senha.trim()) {
-      Alert.alert('Atenção', 'Preencha seu e-mail ou CPF e sua senha para entrar.');
+      const msg = 'Preencha seu e-mail ou CPF e sua senha para entrar.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
       return;
     }
-    router.replace('/');
+
+    try {
+      setCarregando(true);
+      setErroMensagem(null);
+      const resposta = await loginAPI({
+        identificador: identificador.trim(),
+        senha,
+      });
+
+      await salvarSessao(resposta.usuario, resposta.token ?? null);
+      router.replace('/');
+    } catch (error) {
+      const mensagem =
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível realizar o login.';
+      setErroMensagem(mensagem);
+      Alert.alert('Erro ao entrar', mensagem);
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  const handleCadastrar = async () => {
+    const nomeLimpo = nome.trim();
+    const emailLimpo = emailCadastro.trim().toLowerCase();
+    const telefoneLimpo = telefone.trim();
+    const cpfLimpo = cpf.trim();
+    const dataIso = converterDataNascimentoParaISO(dataNascimento);
+
+    if (!nomeLimpo) {
+      const msg = 'Informe seu nome completo.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
+      return;
+    }
+
+    if (!emailLimpo || !emailLimpo.includes('@')) {
+      const msg = 'Informe um e-mail válido.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
+      return;
+    }
+
+    if (!telefoneLimpo) {
+      const msg = 'Informe seu telefone para contato.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
+      return;
+    }
+
+    if (!dataIso) {
+      const msg =
+        'Informe a data de nascimento válida no formato DD/MM/AAAA ou AAAA-MM-DD.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
+      return;
+    }
+
+    if (senhaCadastro.length < 8) {
+      const msg = 'A senha deve ter no mínimo 8 caracteres.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
+      return;
+    }
+
+    if (senhaCadastro !== confirmarSenha) {
+      const msg = 'A confirmação de senha não confere.';
+      setErroMensagem(msg);
+      Alert.alert('Atenção', msg);
+      return;
+    }
+
+    try {
+      setCarregando(true);
+      setErroMensagem(null);
+
+      const usuarioCriado = await cadastrarUsuarioAPI({
+        nome: nomeLimpo,
+        email: emailLimpo,
+        senha: senhaCadastro,
+        dataNascimento: dataIso,
+        telefone: telefoneLimpo,
+        ...(cpfLimpo ? { cpf: cpfLimpo } : {}),
+        cargo: 'ALUNO',
+      });
+
+      try {
+        const loginResposta = await loginAPI({
+          identificador: emailLimpo,
+          senha: senhaCadastro,
+        });
+        await salvarSessao(loginResposta.usuario, loginResposta.token ?? null);
+      } catch {
+        await salvarSessao(usuarioCriado, null);
+      }
+
+      router.replace('/cadastroconfirmado');
+    } catch (error) {
+      const mensagem =
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível concluir seu cadastro.';
+      setErroMensagem(mensagem);
+      Alert.alert('Erro no cadastro', mensagem);
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -74,126 +239,256 @@ export default function AcesseSuaContaScreen() {
               />
             </View>
 
-            <Text style={styles.title}>Acesse sua conta</Text>
+            <Text style={styles.title}>
+              {modo === 'cadastro' ? 'Crie sua conta' : 'Acesse sua conta'}
+            </Text>
             <Text style={styles.subtitle}>
-              Entre para acompanhar seus treinos e seu plano.
+              {modo === 'cadastro'
+                ? 'Cadastre-se para acompanhar seus treinos e seu plano.'
+                : 'Entre para acompanhar seus treinos e seu plano.'}
             </Text>
 
-            {/* Campo E-mail ou CPF */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>E-mail ou CPF</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Digite seu e-mail ou CPF"
-                placeholderTextColor="#9CA3AF"
-                value={identificador}
-                onChangeText={setIdentificador}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
+            {erroMensagem && (
+              <View style={styles.errorBanner}>
+                <Text style={styles.errorBannerText}>{erroMensagem}</Text>
+              </View>
+            )}
 
-            {/* Campo Senha */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Senha</Text>
-              <View style={styles.passwordWrapper}>
-                <TextInput
-                  style={styles.passwordInput}
-                  placeholder="Digite sua senha"
-                  placeholderTextColor="#9CA3AF"
-                  value={senha}
-                  onChangeText={setSenha}
-                  secureTextEntry={!mostrarSenha}
-                  autoCapitalize="none"
-                />
+            {modo === 'login' ? (
+              <>
+                {/* Campo E-mail ou CPF */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>E-mail ou CPF</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Digite seu e-mail ou CPF"
+                    placeholderTextColor="#9CA3AF"
+                    value={identificador}
+                    onChangeText={setIdentificador}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    editable={!carregando}
+                  />
+                </View>
+
+                {/* Campo Senha */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Senha</Text>
+                  <View style={styles.passwordWrapper}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      placeholder="Digite sua senha"
+                      placeholderTextColor="#9CA3AF"
+                      value={senha}
+                      onChangeText={setSenha}
+                      secureTextEntry={!mostrarSenha}
+                      autoCapitalize="none"
+                      editable={!carregando}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setMostrarSenha((prev) => !prev)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.showPasswordText}>
+                        {mostrarSenha ? 'Ocultar' : 'Mostrar'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Lembrar acesso */}
                 <TouchableOpacity
-                  onPress={() => setMostrarSenha((prev) => !prev)}
+                  style={styles.rememberRow}
+                  onPress={() => setLembrarAcesso((prev) => !prev)}
+                  activeOpacity={0.8}
+                >
+                  <View
+                    style={[styles.checkbox, lembrarAcesso && styles.checkboxChecked]}
+                  >
+                    {lembrarAcesso && (
+                      <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                    )}
+                  </View>
+                  <Text style={styles.rememberText}>Lembrar acesso</Text>
+                </TouchableOpacity>
+
+                {/* Rota para Esqueceu sua senha */}
+                <TouchableOpacity
+                  style={styles.forgotButton}
+                  onPress={() => router.push('/esqueceusenha')}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.showPasswordText}>
-                    {mostrarSenha ? 'Ocultar' : 'Mostrar'}
-                  </Text>
+                  <Text style={styles.linkPurple}>Esqueci minha senha</Text>
                 </TouchableOpacity>
-              </View>
-            </View>
 
-            {/* Lembrar acesso */}
-            <TouchableOpacity
-              style={styles.rememberRow}
-              onPress={() => setLembrarAcesso((prev) => !prev)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.checkbox, lembrarAcesso && styles.checkboxChecked]}>
-                {lembrarAcesso && (
-                  <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-                )}
-              </View>
-              <Text style={styles.rememberText}>Lembrar acesso</Text>
-            </TouchableOpacity>
+                {/* Botão principal Entrar */}
+                <TouchableOpacity
+                  style={[
+                    styles.primaryButton,
+                    carregando && styles.primaryButtonDisabled,
+                  ]}
+                  onPress={handleEntrar}
+                  activeOpacity={0.85}
+                  disabled={carregando}
+                >
+                  {carregando ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Entrar</Text>
+                  )}
+                </TouchableOpacity>
 
-            {/* Rota para Esqueceu sua senha */}
-            <TouchableOpacity
-              style={styles.forgotButton}
-              onPress={() => router.push('/esqueceusenha')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.linkPurple}>Esqueci minha senha</Text>
-            </TouchableOpacity>
+                {/* Rodapé do formulário */}
+                <View style={styles.signupBox}>
+                  <Text style={styles.signupPrompt}>Ainda não tem uma conta?</Text>
+                  <TouchableOpacity
+                    onPress={() => alternarModo('cadastro')}
+                    activeOpacity={0.7}
+                    disabled={carregando}
+                  >
+                    <Text style={styles.linkPurple}>Cadastrar-se na RiseFit →</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Nome completo</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Digite seu nome completo"
+                    placeholderTextColor="#9CA3AF"
+                    value={nome}
+                    onChangeText={setNome}
+                    editable={!carregando}
+                  />
+                </View>
 
-            {/* Botão principal Entrar */}
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={handleEntrar}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.primaryButtonText}>Entrar</Text>
-            </TouchableOpacity>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>E-mail</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="voce@exemplo.com"
+                    placeholderTextColor="#9CA3AF"
+                    value={emailCadastro}
+                    onChangeText={setEmailCadastro}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    editable={!carregando}
+                  />
+                </View>
 
-            {/* Rodapé do formulário */}
-            <View style={styles.signupBox}>
-              <Text style={styles.signupPrompt}>Ainda não tem uma conta?</Text>
-              <TouchableOpacity
-                onPress={() => router.push('/assinatura')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.linkPurple}>Cadastrar-se na RiseFit →</Text>
-              </TouchableOpacity>
-            </View>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Telefone</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="(11) 99999-9999"
+                    placeholderTextColor="#9CA3AF"
+                    value={telefone}
+                    onChangeText={setTelefone}
+                    keyboardType="phone-pad"
+                    editable={!carregando}
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Data de nascimento</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="DD/MM/AAAA"
+                    placeholderTextColor="#9CA3AF"
+                    value={dataNascimento}
+                    onChangeText={setDataNascimento}
+                    keyboardType="numbers-and-punctuation"
+                    editable={!carregando}
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>CPF (opcional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="000.000.000-00"
+                    placeholderTextColor="#9CA3AF"
+                    value={cpf}
+                    onChangeText={setCpf}
+                    keyboardType="numeric"
+                    editable={!carregando}
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Senha (mínimo 8 caracteres)</Text>
+                  <View style={styles.passwordWrapper}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      placeholder="Crie uma senha"
+                      placeholderTextColor="#9CA3AF"
+                      value={senhaCadastro}
+                      onChangeText={setSenhaCadastro}
+                      secureTextEntry={!mostrarSenhaCadastro}
+                      autoCapitalize="none"
+                      editable={!carregando}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setMostrarSenhaCadastro((prev) => !prev)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.showPasswordText}>
+                        {mostrarSenhaCadastro ? 'Ocultar' : 'Mostrar'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>Confirmar senha</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Repita sua senha"
+                    placeholderTextColor="#9CA3AF"
+                    value={confirmarSenha}
+                    onChangeText={setConfirmarSenha}
+                    secureTextEntry={!mostrarSenhaCadastro}
+                    autoCapitalize="none"
+                    editable={!carregando}
+                  />
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.primaryButton,
+                    carregando && styles.primaryButtonDisabled,
+                  ]}
+                  onPress={handleCadastrar}
+                  activeOpacity={0.85}
+                  disabled={carregando}
+                >
+                  {carregando ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Criar conta</Text>
+                  )}
+                </TouchableOpacity>
+
+                <View style={styles.signupBox}>
+                  <Text style={styles.signupPrompt}>Já tem uma conta?</Text>
+                  <TouchableOpacity
+                    onPress={() => alternarModo('login')}
+                    activeOpacity={0.7}
+                    disabled={carregando}
+                  >
+                    <Text style={styles.linkPurple}>Entrar na RiseFit →</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
       {/* Barra inferior */}
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="home" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/equipamentos')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="barbell-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/explore')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="stats-chart-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="person-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -286,7 +581,10 @@ export default function AcesseSuaContaScreen() {
                 <Text style={styles.drawerSectionTitle}>Configurações</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/acessesuaconta')}
+                  onPress={() => {
+                    setMenuAberto(false);
+                    alternarModo('login');
+                  }}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Faça seu login</Text>
@@ -369,6 +667,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
+  },
+  errorBanner: {
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  errorBannerText: {
+    color: '#B91C1C',
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
   },
   fieldGroup: {
     marginBottom: 16,
@@ -453,6 +766,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 22,
   },
+  primaryButtonDisabled: {
+    opacity: 0.7,
+  },
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
@@ -465,16 +781,6 @@ const styles = StyleSheet.create({
   signupPrompt: {
     fontSize: 13,
     color: '#4B5563',
-  },
-  bottomBar: {
-    height: 54,
-    backgroundColor: '#111113',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  bottomTab: {
-    padding: 8,
   },
   drawerOverlay: {
     flex: 1,

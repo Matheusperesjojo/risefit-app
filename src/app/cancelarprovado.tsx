@@ -10,10 +10,24 @@ import {
   Modal,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import { BarraInferior } from '../components/BarraInferior';
+import { useSessao } from '../services/sessao';
 
 export default function CancelamentoEnviadoScreen() {
   const [menuAberto, setMenuAberto] = useState(false);
+  const { usuario } = useSessao();
+
+  const assinaturaPendente = usuario?.assinaturas?.find(
+    (a) => a.status === 'PENDENTE',
+  );
+  const assinaturaAtiva = usuario?.assinaturas?.find(
+    (a) => a.status === 'ATIVA',
+  );
+  const nomePlano =
+    assinaturaPendente?.plano?.nome ??
+    assinaturaAtiva?.plano?.nome ??
+    'Plano atual';
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
@@ -61,7 +75,7 @@ export default function CancelamentoEnviadoScreen() {
           <Text style={styles.cardTitle}>Resumo da solicitação</Text>
 
           <Text style={styles.label}>Plano</Text>
-          <Text style={styles.valueBold}>Personalizado</Text>
+          <Text style={styles.valueBold}>{nomePlano}</Text>
 
           <Text style={styles.label}>Status da solicitação</Text>
           <Text style={styles.valueBold}>Em análise</Text>
@@ -88,20 +102,7 @@ export default function CancelamentoEnviadoScreen() {
       </ScrollView>
 
       {/* Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos' as any)} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/explore' as any)} activeOpacity={0.7}>
-          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/editarcontato' as any)} activeOpacity={0.7}>
-          <Ionicons name="person-outline" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -289,12 +290,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButtonText: { color: '#374151', fontWeight: 'bold', fontSize: 14 },
-  bottomNav: {
-    backgroundColor: '#0F0F14',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-  },
   drawerOverlay: {
     flex: 1,
     flexDirection: 'row',

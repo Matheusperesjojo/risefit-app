@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -15,14 +16,41 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { atualizarUsuarioAPI, type UsuarioDetalhes } from '../services/api';
+import { atualizarUsuarioSessao, useSessao } from '../services/sessao';
+import { BarraInferior } from '../components/BarraInferior';
+import { AvatarConta } from '../components/AvatarConta';
 
 export default function EditarContatoScreen() {
-  const [nomeCompleto, setNomeCompleto] = useState('Ana Beatriz Silva');
-  const [cpf, setCpf] = useState('***.***.***-**');
-  const [email, setEmail] = useState('ana.silva@example.com');
-  const [telefone, setTelefone] = useState('(11) 9****-****');
+  const { carregando, usuario } = useSessao();
+
+  useEffect(() => {
+    if (!carregando && !usuario) {
+      router.replace('/acessesuaconta?modo=cadastro');
+    }
+  }, [carregando, usuario]);
+
+  if (carregando || !usuario) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color="#7C3AED" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return <FormularioEditarContato key={usuario.id} usuario={usuario} />;
+}
+
+function FormularioEditarContato({ usuario }: { usuario: UsuarioDetalhes }) {
+  const [nomeCompleto, setNomeCompleto] = useState(usuario.nome ?? '');
+  const [cpf, setCpf] = useState(usuario.cpf ?? 'Não informado');
+  const [email, setEmail] = useState(usuario.email ?? '');
+  const [telefone, setTelefone] = useState(usuario.telefone ?? '');
   const [observacao, setObservacao] = useState('');
   const [confirmado, setConfirmado] = useState(false);
+  const [salvando, setSalvando] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
 
   const irPara = (rota: string) => {
@@ -30,7 +58,7 @@ export default function EditarContatoScreen() {
     router.push(rota as any);
   };
 
-  const handleSalvar = () => {
+  const handleSalvar = async () => {
     if (!nomeCompleto.trim() || !email.trim() || !telefone.trim()) {
       Alert.alert('Atenção', 'Preencha nome completo, e-mail e telefone.');
       return;
@@ -42,9 +70,27 @@ export default function EditarContatoScreen() {
       );
       return;
     }
-    Alert.alert('Salvo', 'Dados de contato atualizados com sucesso.', [
-      { text: 'OK', onPress: () => router.back() },
-    ]);
+
+    try {
+      setSalvando(true);
+      const atualizado = await atualizarUsuarioAPI(usuario.id, {
+        nome: nomeCompleto.trim(),
+        email: email.trim().toLowerCase(),
+        telefone: telefone.trim(),
+      });
+      await atualizarUsuarioSessao(atualizado);
+      Alert.alert('Salvo', 'Dados de contato atualizados com sucesso.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    } catch (error) {
+      const mensagem =
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível atualizar os dados de contato.';
+      Alert.alert('Erro ao salvar', mensagem);
+    } finally {
+      setSalvando(false);
+    }
   };
 
   return (
@@ -95,6 +141,8 @@ export default function EditarContatoScreen() {
             {/* Card 1: Dados de identificação */}
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Dados de identificação</Text>
+
+              <AvatarConta usuario={usuario} />
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Nome completo</Text>
@@ -191,11 +239,16 @@ export default function EditarContatoScreen() {
 
             {/* Botões de ação */}
             <TouchableOpacity
-              style={styles.primaryButton}
+              style={[styles.primaryButton, salvando && styles.primaryButtonDisabled]}
               onPress={handleSalvar}
               activeOpacity={0.85}
+              disabled={salvando}
             >
-              <Text style={styles.primaryButtonText}>Salvar alterações</Text>
+              {salvando ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryButtonText}>Salvar alterações</Text>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -210,36 +263,7 @@ export default function EditarContatoScreen() {
       </KeyboardAvoidingView>
 
       {/* Barra inferior */}
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="home" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/equipamentos')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="barbell-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/explore')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="stats-chart-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="person-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -364,6 +388,14 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#F3F4F6',
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryButtonDisabled: {
+    opacity: 0.7,
   },
   flex: {
     flex: 1,
@@ -528,16 +560,6 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontSize: 14,
     fontWeight: '700',
-  },
-  bottomBar: {
-    height: 54,
-    backgroundColor: '#111113',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  bottomTab: {
-    padding: 8,
   },
   drawerOverlay: {
     flex: 1,

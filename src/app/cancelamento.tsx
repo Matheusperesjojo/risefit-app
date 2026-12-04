@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -12,30 +13,121 @@ import {
   Modal,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import { BarraInferior } from '../components/BarraInferior';
+import { criarAssinaturaAPI, obterUsuarioAPI } from '../services/api';
+import { atualizarUsuarioSessao, useSessao } from '../services/sessao';
 
 export default function CancelamentoScreen() {
+  const { carregando, usuario } = useSessao();
   const [reason, setReason] = useState('Mudança de rotina');
   const [comments, setComments] = useState('');
   const [agree, setAgree] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+
+  useEffect(() => {
+    if (!carregando && !usuario) {
+      router.replace('/acessesuaconta?modo=cadastro');
+    }
+  }, [carregando, usuario]);
+
+  useEffect(() => {
+    const usuarioId = usuario?.id;
+    if (!usuarioId) return;
+
+    let ativo = true;
+    const sincronizar = async () => {
+      try {
+        const dados = await obterUsuarioAPI(usuarioId);
+        if (ativo) {
+          await atualizarUsuarioSessao(dados);
+        }
+      } catch {
+        // Mantém dados da sessão local caso falhe
+      }
+    };
+
+    void sincronizar();
+
+    return () => {
+      ativo = false;
+    };
+  }, [usuario?.id]);
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
     router.push(rota as any);
   };
 
-  const handleConfirmCancel = () => {
-    if (!agree) {
+  const assinaturaAtiva = usuario?.assinaturas?.find(
+    (a) => a.status === 'ATIVA',
+  );
+  const assinaturaPendente = usuario?.assinaturas?.find(
+    (a) => a.status === 'PENDENTE',
+  );
+  const cancelamentoJaPendente = Boolean(
+    assinaturaAtiva &&
+      assinaturaPendente &&
+      assinaturaAtiva.planoId === assinaturaPendente.planoId,
+  );
+  const planoAtivo = assinaturaAtiva?.plano ?? null;
+  const valorMensal =
+    planoAtivo?.preco !== undefined
+      ? `R$ ${Number(planoAtivo.preco).toFixed(2).replace('.', ',')}`
+      : 'R$ 0,00';
+
+  const handleConfirmCancel = async () => {
+    if (!usuario || cancelando || cancelamentoJaPendente) return;
+
+    if (!assinaturaAtiva) {
       Alert.alert(
-        'Confirmação necessária',
-        'Marque a caixa confirmando que leu as condições de cancelamento.'
+        'Sem assinatura ativa',
+        'Nenhuma assinatura ativa foi encontrada para solicitar cancelamento.',
       );
       return;
     }
 
-    router.push('/cancelarprovado' as any);
+    if (!agree) {
+      Alert.alert(
+        'Confirmação necessária',
+        'Marque a caixa confirmando que leu as condições de cancelamento.',
+      );
+      return;
+    }
+
+    try {
+      setCancelando(true);
+      await criarAssinaturaAPI({
+        usuarioId: usuario.id,
+        planoId: assinaturaAtiva.planoId,
+        status: 'PENDENTE',
+      });
+
+      const dadosAtualizados = await obterUsuarioAPI(usuario.id);
+      await atualizarUsuarioSessao(dadosAtualizados);
+      router.replace('/cancelarprovado' as any);
+    } catch (error) {
+      Alert.alert(
+        'Erro ao solicitar cancelamento',
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível enviar a solicitação de cancelamento.',
+      );
+    } finally {
+      setCancelando(false);
+    }
   };
+
+  if (carregando || !usuario) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color="#7C3AED" />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   const reasons = [
     'Mudança de rotina',
@@ -80,16 +172,22 @@ export default function CancelamentoScreen() {
           <Text style={styles.cardTitle}>Resumo da assinatura</Text>
 
           <Text style={styles.label}>Plano atual</Text>
-          <Text style={styles.valueBold}>Personalizado</Text>
+          <Text style={styles.valueBold}>
+            {planoAtivo?.nome || 'Nenhuma assinatura ativa'}
+          </Text>
 
           <Text style={styles.label}>Valor mensal</Text>
-          <Text style={styles.valueBold}>R$ 139,90</Text>
+          <Text style={styles.valueBold}>{valorMensal}</Text>
 
           <Text style={styles.label}>Status</Text>
-          <Text style={styles.valueBold}>Ativo</Text>
+          <Text style={styles.valueBold}>
+            {assinaturaAtiva ? 'Ativo' : 'Sem assinatura ativa'}
+          </Text>
 
           <Text style={styles.label}>Efeito do cancelamento</Text>
-          <Text style={styles.valueBold}>A confirmar</Text>
+          <Text style={styles.valueBold}>
+            {cancelamentoJaPendente ? 'Em análise pela equipe' : 'Sujeito a aprovação'}
+          </Text>
         </View>
 
         {/* Card 2: Motivo do cancelamento */}
@@ -149,11 +247,24 @@ export default function CancelamentoScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.dangerButton}
+          style={[
+            styles.dangerButton,
+            (!assinaturaAtiva || cancelamentoJaPendente || cancelando) &&
+              styles.dangerButtonDisabled,
+          ]}
           onPress={handleConfirmCancel}
           activeOpacity={0.85}
+          disabled={!assinaturaAtiva || cancelamentoJaPendente || cancelando}
         >
-          <Text style={styles.dangerButtonText}>Confirmar solicitação de cancelamento</Text>
+          {cancelando ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.dangerButtonText}>
+              {cancelamentoJaPendente
+                ? 'Solicitação já enviada'
+                : 'Confirmar solicitação de cancelamento'}
+            </Text>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -166,20 +277,7 @@ export default function CancelamentoScreen() {
       </ScrollView>
 
       {/* Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos' as any)} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/explore' as any)} activeOpacity={0.7}>
-          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/editarcontato' as any)} activeOpacity={0.7}>
-          <Ionicons name="person-outline" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -362,6 +460,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  dangerButtonDisabled: {
+    opacity: 0.6,
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dangerButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 14 },
   secondaryButton: {
     backgroundColor: '#FFF',
@@ -372,12 +478,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButtonText: { color: '#374151', fontWeight: 'bold', fontSize: 14 },
-  bottomNav: {
-    backgroundColor: '#0F0F14',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-  },
   drawerOverlay: {
     flex: 1,
     flexDirection: 'row',

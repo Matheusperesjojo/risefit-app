@@ -10,10 +10,43 @@ import {
   Modal,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import { BarraInferior } from '../components/BarraInferior';
+import { useSessao } from '../services/sessao';
+
+const LABEL_STATUS: Record<string, string> = {
+  ATIVA: 'Ativo',
+  PENDENTE: 'Aguardando aprovação',
+  CANCELADA: 'Cancelado',
+  EXPIRADA: 'Expirado',
+};
 
 export default function CadastroConcluidoScreen() {
   const [menuAberto, setMenuAberto] = useState(false);
+  const { usuario } = useSessao();
+
+  const assinaturaPendente = usuario?.assinaturas?.find(
+    (a) => a.status === 'PENDENTE',
+  );
+  const assinaturaAtiva = usuario?.assinaturas?.find(
+    (a) => a.status === 'ATIVA',
+  );
+  const assinaturaResumo =
+    assinaturaPendente ?? assinaturaAtiva ?? usuario?.assinaturas?.[0] ?? null;
+  const planoResumo = assinaturaResumo?.plano ?? usuario?.plano ?? null;
+  const statusResumo = assinaturaResumo?.status ?? 'PENDENTE';
+  const situacaoTexto = LABEL_STATUS[statusResumo] ?? statusResumo;
+  const valorTexto =
+    planoResumo?.preco !== undefined
+      ? `R$ ${Number(planoResumo.preco).toFixed(2).replace('.', ',')}/mês`
+      : 'A confirmar';
+  const dataFimTexto = assinaturaResumo?.dataFim
+    ? new Date(assinaturaResumo.dataFim).toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
+    : 'A confirmar';
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
@@ -55,9 +88,15 @@ export default function CadastroConcluidoScreen() {
         </View>
 
         {/* Título Centralizado */}
-        <Text style={styles.centerTitle}>Tudo certo com seu cadastro!</Text>
+        <Text style={styles.centerTitle}>
+          {assinaturaPendente
+            ? 'Solicitação registrada!'
+            : 'Tudo certo com seu cadastro!'}
+        </Text>
         <Text style={styles.centerSubtitle}>
-          No exemplo, seu pagamento foi aprovado e seu plano está ativo. Você já pode conhecer a Área do Aluno.
+          {assinaturaPendente
+            ? 'Sua solicitação de plano foi enviada e está aguardando aprovação. Você já pode acompanhar pela Área do Aluno.'
+            : 'Sua conta está pronta na RiseFit. Você já pode acessar a Área do Aluno e gerenciar sua assinatura.'}
         </Text>
 
         {/* Card: Resumo do plano */}
@@ -65,28 +104,31 @@ export default function CadastroConcluidoScreen() {
           <Text style={styles.cardTitle}>Resumo do plano</Text>
 
           <Text style={styles.label}>Plano</Text>
-          <Text style={styles.valueBold}>Personalizado</Text>
+          <Text style={styles.valueBold}>
+            {planoResumo?.nome || 'Nenhum plano selecionado'}
+          </Text>
 
           <Text style={styles.label}>Mensalidade</Text>
-          <Text style={styles.valueBold}>R$ 139,90/mês</Text>
+          <Text style={styles.valueBold}>{valorTexto}</Text>
 
           <Text style={styles.label}>Situação</Text>
-          <Text style={styles.valueBold}>Ativo</Text>
+          <Text style={styles.valueBold}>{situacaoTexto}</Text>
 
           <View style={styles.divider} />
 
           <Text style={styles.planDesc}>
-            Acompanhamento mensal com suporte completo para seu treino.
+            {planoResumo?.descricao ||
+              'Acompanhamento mensal com suporte completo para seu treino.'}
           </Text>
 
           <Text style={styles.label}>Próxima cobrança</Text>
-          <Text style={styles.valueBold}>A confirmar</Text>
+          <Text style={styles.valueBold}>{dataFimTexto}</Text>
         </View>
 
         {/* Botões */}
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => router.push('/areadoaluno' as any)}
+          onPress={() => router.replace('/' as any)}
           activeOpacity={0.85}
         >
           <Text style={styles.primaryButtonText}>Acessar Área do Aluno</Text>
@@ -102,20 +144,7 @@ export default function CadastroConcluidoScreen() {
       </ScrollView>
 
       {/* Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos' as any)} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/editarcontato' as any)} activeOpacity={0.7}>
-          <Ionicons name="person-outline" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -298,12 +327,6 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
   linkAction: { alignItems: 'center', paddingVertical: 6 },
   linkActionText: { color: '#7C3AED', fontWeight: '600', fontSize: 13 },
-  bottomNav: {
-    backgroundColor: '#0F0F14',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-  },
   drawerOverlay: {
     flex: 1,
     flexDirection: 'row',

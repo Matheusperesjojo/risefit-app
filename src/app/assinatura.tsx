@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   Image,
@@ -11,15 +12,95 @@ import {
   Alert,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import { BarraInferior } from '../components/BarraInferior';
+import { AvatarConta } from '../components/AvatarConta';
+import { obterUsuarioAPI } from '../services/api';
+import {
+  atualizarUsuarioSessao,
+  limparSessao,
+  useSessao,
+} from '../services/sessao';
 
 export default function GerenciarAssinaturaScreen() {
   const [menuAberto, setMenuAberto] = useState(false);
+  const { carregando, usuario } = useSessao();
+
+  useEffect(() => {
+    if (!carregando && !usuario) {
+      router.replace('/acessesuaconta?modo=cadastro');
+    }
+  }, [carregando, usuario]);
+
+  useEffect(() => {
+    const usuarioId = usuario?.id;
+    if (!usuarioId) return;
+
+    let ativo = true;
+    const sincronizar = async () => {
+      try {
+        const dados = await obterUsuarioAPI(usuarioId);
+        if (ativo) {
+          await atualizarUsuarioSessao(dados);
+        }
+      } catch {
+        // Mantém os dados persistidos localmente se a atualização em segundo plano falhar
+      }
+    };
+
+    void sincronizar();
+
+    return () => {
+      ativo = false;
+    };
+  }, [usuario?.id]);
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
     router.push(rota as any);
   };
+
+  const handleSair = async () => {
+    await limparSessao();
+    router.replace('/acessesuaconta?modo=login');
+  };
+
+  const assinaturaAtiva = usuario?.assinaturas?.find(
+    (a) => a.status === 'ATIVA',
+  );
+  const assinaturaPendente = usuario?.assinaturas?.find(
+    (a) => a.status === 'PENDENTE',
+  );
+  const assinaturaAtual =
+    assinaturaAtiva ?? assinaturaPendente ?? usuario?.assinaturas?.[0];
+  const planoAtual = assinaturaAtual?.plano ?? usuario?.plano ?? null;
+  const statusAssinatura = assinaturaAtual?.status ?? 'SEM PLANO';
+  const cancelamentoPendente = Boolean(
+    assinaturaAtiva &&
+      assinaturaPendente &&
+      assinaturaAtiva.planoId === assinaturaPendente.planoId,
+  );
+  const precoPlano =
+    planoAtual?.preco !== undefined
+      ? `R$ ${Number(planoAtual.preco).toFixed(2).replace('.', ',')}`
+      : 'R$ 0,00';
+  const dataFimFormatada = assinaturaAtual?.dataFim
+    ? new Date(assinaturaAtual.dataFim).toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
+    : 'A confirmar';
+
+  if (carregando || !usuario) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color="#7C3AED" />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -41,7 +122,7 @@ export default function GerenciarAssinaturaScreen() {
         {/* Voltar */}
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => (router.canGoBack() ? router.back() : router.push('/areadoaluno' as any))}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/' as any))}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
@@ -58,17 +139,19 @@ export default function GerenciarAssinaturaScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Conta logada</Text>
 
+          <AvatarConta usuario={usuario} />
+
           <Text style={styles.label}>Nome completo</Text>
-          <Text style={styles.valueBold}>Ana Beatriz Silva</Text>
+          <Text style={styles.valueBold}>{usuario.nome}</Text>
 
           <Text style={styles.label}>CPF</Text>
-          <Text style={styles.valueBold}>***.***.***-**</Text>
+          <Text style={styles.valueBold}>{usuario.cpf || 'Não informado'}</Text>
 
           <Text style={styles.label}>E-mail</Text>
-          <Text style={styles.valueBold}>ana.silva@example.com</Text>
+          <Text style={styles.valueBold}>{usuario.email}</Text>
 
           <Text style={styles.label}>Telefone</Text>
-          <Text style={styles.valueBold}>(11) 9****-****</Text>
+          <Text style={styles.valueBold}>{usuario.telefone}</Text>
 
           <TouchableOpacity
             style={styles.outlineButton}
@@ -80,10 +163,18 @@ export default function GerenciarAssinaturaScreen() {
 
           <TouchableOpacity
             style={styles.outlineButton}
-            onPress={() => router.push('/areadoaluno' as any)}
+            onPress={() => router.push('/' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.outlineButtonText}>Ir para a conta</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={handleSair}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.logoutButtonText}>Sair da conta</Text>
           </TouchableOpacity>
         </View>
 
@@ -91,19 +182,35 @@ export default function GerenciarAssinaturaScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Plano atual</Text>
           <View style={styles.badgeActive}>
-            <Text style={styles.badgeActiveText}>ATIVO</Text>
+            <Text style={styles.badgeActiveText}>{statusAssinatura}</Text>
           </View>
 
-          <Text style={styles.planHeading}>Personalizado</Text>
+          <Text style={styles.planHeading}>
+            {planoAtual?.nome || 'Nenhum plano ativo'}
+          </Text>
           <Text style={styles.cardDesc}>
-            Acompanhamento mensal com suporte completo para seu treino.
+            {planoAtual?.descricao ||
+              'Escolha um plano para liberar todos os benefícios da RiseFit.'}
           </Text>
 
+          {assinaturaPendente && (
+            <View style={styles.pendingBanner}>
+              <Text style={styles.pendingBannerText}>
+                {cancelamentoPendente
+                  ? 'Há uma solicitação de cancelamento em análise pela equipe.'
+                  : `Solicitação pendente para o plano ${
+                      assinaturaPendente.plano?.nome ||
+                      `#${assinaturaPendente.planoId}`
+                    }.`}
+              </Text>
+            </View>
+          )}
+
           <Text style={styles.label}>Valor mensal</Text>
-          <Text style={styles.pricePurple}>R$ 139,90</Text>
+          <Text style={styles.pricePurple}>{precoPlano}</Text>
 
           <Text style={styles.label}>Próxima cobrança</Text>
-          <Text style={styles.valueBold}>18 de setembro de 2026</Text>
+          <Text style={styles.valueBold}>{dataFimFormatada}</Text>
 
           <Text style={styles.label}>Pagamento</Text>
           <Text style={styles.valueBold}>Cartão de crédito</Text>
@@ -209,7 +316,14 @@ export default function GerenciarAssinaturaScreen() {
             <Text style={styles.nextStepsTitle}>Próximos passos</Text>
             <TouchableOpacity
               style={styles.outlineButton}
-              onPress={() => Alert.alert('Plano mantido', 'Seu plano Personalizado continua ativo.')}
+              onPress={() =>
+                Alert.alert(
+                  'Plano mantido',
+                  planoAtual?.nome
+                    ? `Seu plano ${planoAtual.nome} continua mantido.`
+                    : 'Você ainda não possui um plano ativo.',
+                )
+              }
               activeOpacity={0.7}
             >
               <Text style={styles.outlineButtonText}>Manter meu plano</Text>
@@ -231,20 +345,7 @@ export default function GerenciarAssinaturaScreen() {
       </ScrollView>
 
       {/* Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos' as any)} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/editarcontato' as any)} activeOpacity={0.7}>
-          <Ionicons name="person-outline" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -367,6 +468,27 @@ export default function GerenciarAssinaturaScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F9FAFB' },
+  loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  logoutButtonText: { fontSize: 13, fontWeight: '600', color: '#DC2626' },
+  pendingBanner: {
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 6,
+  },
+  pendingBannerText: {
+    fontSize: 12,
+    color: '#92400E',
+    lineHeight: 17,
+  },
   header: {
     backgroundColor: '#0F0F14',
     paddingHorizontal: 20,
@@ -457,12 +579,6 @@ const styles = StyleSheet.create({
   },
   dangerButtonText: { fontSize: 14, fontWeight: 'bold', color: '#FFF' },
   smallNote: { fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center' },
-  bottomNav: {
-    backgroundColor: '#0F0F14',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-  },
   drawerOverlay: {
     flex: 1,
     flexDirection: 'row',

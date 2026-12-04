@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -10,58 +11,253 @@ import {
   SafeAreaView,
   Alert,
   Modal,
-} from 'react-native';
-import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+} from "react-native";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { BarraInferior } from "../components/BarraInferior";
+import {
+  criarPedidoAPI,
+  obterProdutosAPI,
+  type ProdutoAPI,
+  type UsuarioDetalhes,
+} from "../services/api";
+import { formatarMoedaBRL, useCarrinho } from "../services/carrinho";
+import { useSessao } from "../services/sessao";
+
+function mascararNumeroCartao(valor: string): string {
+  const digitos = valor.replace(/\D/g, "").slice(0, 16);
+  return digitos.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function mascararValidadeCartao(valor: string): string {
+  const digitos = valor.replace(/\D/g, "").slice(0, 4);
+  return digitos.length > 2
+    ? `${digitos.slice(0, 2)}/${digitos.slice(2)}`
+    : digitos;
+}
 
 export default function PagamentoScreen() {
-  const [nome, setNome] = useState('');
-  const [cpf, setCpf] = useState('');
-  const [email, setEmail] = useState('');
-  const [telefone, setTelefone] = useState('');
-  const [cep, setCep] = useState('');
-  const [endereco, setEndereco] = useState('');
-  const [numero, setNumero] = useState('');
-  const [complemento, setComplemento] = useState('');
-  const [bairro, setBairro] = useState('');
-  const [cidade, setCidade] = useState('');
-  const [estado, setEstado] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'Cartão de crédito' | 'Pix'>('Cartão de crédito');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
+  const { carregando: carregandoSessao, usuario } = useSessao();
+
+  if (carregandoSessao) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color="#7C3AED" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <FormularioPagamento key={usuario?.id ?? "anonimo"} usuario={usuario} />
+  );
+}
+
+function FormularioPagamento({ usuario }: { usuario: UsuarioDetalhes | null }) {
+  const enderecoPrincipal = usuario?.enderecos?.[0];
+  const { itens, limpar } = useCarrinho();
+  const [produtos, setProdutos] = useState<ProdutoAPI[]>([]);
+  const [carregandoProdutos, setCarregandoProdutos] = useState(true);
+  const [enviandoPedido, setEnviandoPedido] = useState(false);
+  const [pedidoConcluido, setPedidoConcluido] = useState(false);
+
+  const [nome, setNome] = useState(usuario?.nome ?? "");
+  const [cpf, setCpf] = useState(usuario?.cpf ?? "");
+  const [email, setEmail] = useState(usuario?.email ?? "");
+  const [telefone, setTelefone] = useState(usuario?.telefone ?? "");
+  const [cep, setCep] = useState(enderecoPrincipal?.cep ?? "");
+  const [endereco, setEndereco] = useState(enderecoPrincipal?.rua ?? "");
+  const [numero, setNumero] = useState(enderecoPrincipal?.numero ?? "");
+  const [complemento, setComplemento] = useState(
+    enderecoPrincipal?.complemento ?? "",
+  );
+  const [bairro, setBairro] = useState(enderecoPrincipal?.bairro ?? "");
+  const [cidade, setCidade] = useState(enderecoPrincipal?.cidade ?? "");
+  const [estado, setEstado] = useState(enderecoPrincipal?.estado ?? "SP");
+  const [paymentMethod, setPaymentMethod] = useState<
+    "Cartão de crédito" | "Pix"
+  >("Cartão de crédito");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
   const [agree, setAgree] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
+
+  useEffect(() => {
+    let cancelado = false;
+
+    async function carregar() {
+      try {
+        const lista = await obterProdutosAPI(false);
+        if (!cancelado) {
+          setProdutos(lista);
+        }
+      } catch {
+        // Tratado na finalização caso falhe
+      } finally {
+        if (!cancelado) {
+          setCarregandoProdutos(false);
+        }
+      }
+    }
+
+    void carregar();
+
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   const irPara = (rota: string) => {
     setMenuAberto(false);
     router.push(rota as any);
   };
 
-  const handleConfirmarPagamento = () => {
-    if (!agree) {
+  const linhas = useMemo(
+    () =>
+      itens
+        .map((item) => ({
+          ...item,
+          produto: produtos.find((p) => p.id === item.id),
+        }))
+        .filter(
+          (
+            linha,
+          ): linha is { id: number; quantidade: number; produto: ProdutoAPI } =>
+            Boolean(linha.produto),
+        ),
+    [itens, produtos],
+  );
+
+  const quantidadeTotal = linhas.reduce((soma, l) => soma + l.quantidade, 0);
+  const subtotal = linhas.reduce(
+    (soma, l) => soma + l.quantidade * Number(l.produto.preco),
+    0,
+  );
+
+  const validarDadosCheckout = (): string | null => {
+    if (!nome.trim()) return "Informe o nome completo do comprador.";
+    if (!cep.trim() || !endereco.trim() || !numero.trim() || !cidade.trim()) {
+      return "Preencha CEP, endereço, número e cidade para entrega.";
+    }
+    if (paymentMethod === "Cartão de crédito") {
+      const digitosCartao = cardNumber.replace(/\D/g, "");
+      const digitosValidade = cardExpiry.replace(/\D/g, "");
+      const digitosCvv = cardCvv.replace(/\D/g, "");
+      if (digitosCartao.length < 13) {
+        return "Informe um número de cartão válido.";
+      }
+      if (digitosValidade.length !== 4) {
+        return "Informe a validade do cartão no formato MM/AA.";
+      }
+      if (digitosCvv.length < 3 || digitosCvv.length > 4) {
+        return "Informe o código de segurança (CVV) do cartão.";
+      }
+    }
+    return null;
+  };
+
+  const handleConfirmarPagamento = async () => {
+    if (pedidoConcluido || enviandoPedido) return;
+
+    if (!usuario?.id) {
       Alert.alert(
-        'Confirmação necessária',
-        'Marque a caixa confirmando os termos antes de finalizar.'
+        "Faça login para finalizar",
+        "Entre na sua conta antes de concluir o pedido na loja.",
+        [
+          { text: "Cancelar", style: "cancel" },
+          {
+            text: "Fazer login",
+            onPress: () => router.push("/acessesuaconta?modo=login" as any),
+          },
+        ],
       );
       return;
     }
 
-    router.push('/cadastroconfirmado' as any);
+    if (linhas.length === 0) {
+      Alert.alert(
+        "Carrinho vazio",
+        "Adicione ao menos um produto antes de confirmar o pedido.",
+      );
+      return;
+    }
+
+    const erroValidacao = validarDadosCheckout();
+    if (erroValidacao) {
+      Alert.alert("Dados incompletos", erroValidacao);
+      return;
+    }
+
+    if (!agree) {
+      Alert.alert(
+        "Confirmação necessária",
+        "Marque a caixa confirmando os termos antes de finalizar.",
+      );
+      return;
+    }
+
+    try {
+      setEnviandoPedido(true);
+      const pedido = await criarPedidoAPI({
+        usuarioId: usuario.id,
+        itens: linhas.map((l) => ({
+          produtoId: l.produto.id,
+          quantidade: l.quantidade,
+        })),
+      });
+
+      setPedidoConcluido(true);
+      await limpar();
+
+      Alert.alert(
+        "Pedido realizado com sucesso!",
+        `Seu pedido #${pedido.id} foi registrado na RiseFit e o estoque foi atualizado.`,
+        [
+          {
+            text: "Continuar na loja",
+            onPress: () => router.replace("/equipamentos" as any),
+          },
+        ],
+      );
+    } catch (error) {
+      try {
+        const listaAtualizada = await obterProdutosAPI(false);
+        setProdutos(listaAtualizada);
+      } catch {
+        // Ignora erro ao tentar atualizar estoque
+      }
+
+      Alert.alert(
+        "Erro ao finalizar pedido",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível processar o pedido na loja virtual.",
+      );
+    } finally {
+      setEnviandoPedido(false);
+    }
   };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header Topo */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push('/' as any)} activeOpacity={0.8}>
+        <TouchableOpacity
+          onPress={() => router.push("/" as any)}
+          activeOpacity={0.8}
+        >
           <Image
-            source={require('../../assets/risetoper.png')}
+            source={require("../../assets/risetoper.png")}
             style={styles.logoImage}
             resizeMode="contain"
           />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => setMenuAberto(true)} activeOpacity={0.7}>
+        <TouchableOpacity
+          onPress={() => setMenuAberto(true)}
+          activeOpacity={0.7}
+        >
           <Ionicons name="menu" size={24} color="#FFF" />
         </TouchableOpacity>
       </View>
@@ -69,7 +265,7 @@ export default function PagamentoScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.push('/meucarrinho' as any)}
+          onPress={() => router.push("/meucarrinho" as any)}
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={16} color="#7C3AED" />
@@ -195,9 +391,10 @@ export default function PagamentoScreen() {
             <TouchableOpacity
               style={[
                 styles.methodOption,
-                paymentMethod === 'Cartão de crédito' && styles.methodOptionSelected,
+                paymentMethod === "Cartão de crédito" &&
+                  styles.methodOptionSelected,
               ]}
-              onPress={() => setPaymentMethod('Cartão de crédito')}
+              onPress={() => setPaymentMethod("Cartão de crédito")}
               activeOpacity={0.8}
             >
               <Text style={styles.methodOptionText}>Cartão de crédito</Text>
@@ -206,24 +403,27 @@ export default function PagamentoScreen() {
             <TouchableOpacity
               style={[
                 styles.methodOption,
-                paymentMethod === 'Pix' && styles.methodOptionSelected,
+                paymentMethod === "Pix" && styles.methodOptionSelected,
               ]}
-              onPress={() => setPaymentMethod('Pix')}
+              onPress={() => setPaymentMethod("Pix")}
               activeOpacity={0.8}
             >
               <Text style={styles.methodOptionText}>Pix</Text>
             </TouchableOpacity>
           </View>
 
-          {paymentMethod === 'Cartão de crédito' ? (
+          {paymentMethod === "Cartão de crédito" ? (
             <>
               <Text style={styles.label}>Número do cartão</Text>
               <TextInput
                 style={styles.input}
                 placeholder="0000 0000 0000 0000"
                 value={cardNumber}
-                onChangeText={setCardNumber}
+                onChangeText={(texto) =>
+                  setCardNumber(mascararNumeroCartao(texto))
+                }
                 keyboardType="numeric"
+                maxLength={19}
               />
 
               <Text style={styles.label}>Validade</Text>
@@ -231,7 +431,11 @@ export default function PagamentoScreen() {
                 style={styles.input}
                 placeholder="MM/AA"
                 value={cardExpiry}
-                onChangeText={setCardExpiry}
+                onChangeText={(texto) =>
+                  setCardExpiry(mascararValidadeCartao(texto))
+                }
+                keyboardType="numeric"
+                maxLength={5}
               />
 
               <Text style={styles.label}>Código de segurança</Text>
@@ -239,8 +443,11 @@ export default function PagamentoScreen() {
                 style={styles.input}
                 placeholder="CVV"
                 value={cardCvv}
-                onChangeText={setCardCvv}
+                onChangeText={(texto) =>
+                  setCardCvv(texto.replace(/\D/g, "").slice(0, 4))
+                }
                 keyboardType="numeric"
+                maxLength={4}
               />
             </>
           ) : (
@@ -257,17 +464,27 @@ export default function PagamentoScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Resumo do pedido</Text>
 
-          <Text style={styles.label}>Produtos (2 itens)</Text>
-          <Text style={styles.valueBold}>R$ 60,87</Text>
+          {carregandoProdutos ? (
+            <ActivityIndicator size="small" color="#7C3AED" />
+          ) : (
+            <>
+              <Text style={styles.label}>
+                Produtos ({quantidadeTotal}{" "}
+                {quantidadeTotal === 1 ? "item" : "itens"})
+              </Text>
+              <Text style={styles.valueBold}>{formatarMoedaBRL(subtotal)}</Text>
 
-          <Text style={styles.label}>Frete</Text>
-          <Text style={styles.valueBold}>A confirmar</Text>
+              <Text style={styles.label}>Frete</Text>
+              <Text style={styles.valueBold}>A confirmar</Text>
 
-          <Text style={styles.label}>Total</Text>
-          <Text style={styles.valueBold}>A confirmar</Text>
+              <Text style={styles.label}>Total</Text>
+              <Text style={styles.valueBold}>{formatarMoedaBRL(subtotal)}</Text>
+            </>
+          )}
 
           <Text style={styles.helperText}>
-            Compra de produtos da loja RiseFit, separada da assinatura de academia.
+            Compra de produtos da loja RiseFit, separada da assinatura de
+            academia.
           </Text>
 
           <TouchableOpacity
@@ -276,9 +493,9 @@ export default function PagamentoScreen() {
             activeOpacity={0.8}
           >
             <Ionicons
-              name={agree ? 'checkbox' : 'square-outline'}
+              name={agree ? "checkbox" : "square-outline"}
               size={20}
-              color={agree ? '#7C3AED' : '#9CA3AF'}
+              color={agree ? "#7C3AED" : "#9CA3AF"}
             />
             <Text style={styles.checkboxLabel}>
               Revisei os itens e os dados de entrega informados
@@ -287,29 +504,27 @@ export default function PagamentoScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.primaryButton}
-          onPress={handleConfirmarPagamento}
+          style={[
+            styles.primaryButton,
+            (enviandoPedido || (!pedidoConcluido && linhas.length === 0)) &&
+              styles.primaryButtonDisabled,
+          ]}
+          onPress={() => void handleConfirmarPagamento()}
           activeOpacity={0.85}
+          disabled={enviandoPedido || (!pedidoConcluido && linhas.length === 0)}
         >
-          <Text style={styles.primaryButtonText}>Confirmar pagamento</Text>
+          {enviandoPedido ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.primaryButtonText}>
+              {pedidoConcluido ? "Pedido registrado ✓" : "Confirmar pagamento"}
+            </Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
 
       {/* Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <TouchableOpacity onPress={() => router.push('/areadoaluno' as any)} activeOpacity={0.7}>
-          <Ionicons name="home-sharp" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/equipamentos' as any)} activeOpacity={0.7}>
-          <MaterialCommunityIcons name="dumbbell" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/explore' as any)} activeOpacity={0.7}>
-          <Ionicons name="stats-chart" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push('/editarcontato' as any)} activeOpacity={0.7}>
-          <Ionicons name="person-outline" size={22} color="#8E8E93" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -332,21 +547,23 @@ export default function PagamentoScreen() {
                 <Text style={styles.drawerSectionTitle}>Explorar</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Mais vendidos</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.drawerLinkText}>Novidades na RiseFit</Text>
+                  <Text style={styles.drawerLinkText}>
+                    Novidades na RiseFit
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Produtos em Alta</Text>
@@ -360,35 +577,35 @@ export default function PagamentoScreen() {
                 <Text style={styles.drawerSectionTitle}>Categorias</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Roupas</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Suplementos</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Acessórios</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Calçados</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/equipamentos')}
+                  onPress={() => irPara("/equipamentos")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Bolsas e mochilas</Text>
@@ -402,21 +619,21 @@ export default function PagamentoScreen() {
                 <Text style={styles.drawerSectionTitle}>Configurações</Text>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/acessesuaconta')}
+                  onPress={() => irPara("/acessesuaconta")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Faça seu login</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/ajuda')}
+                  onPress={() => irPara("/ajuda")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Contato</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.drawerLink}
-                  onPress={() => irPara('/assinatura')}
+                  onPress={() => irPara("/assinatura")}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.drawerLinkText}>Minha conta</Text>
@@ -431,94 +648,107 @@ export default function PagamentoScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
+  container: { flex: 1, backgroundColor: "#F9FAFB" },
   header: {
-    backgroundColor: '#0F0F14',
+    backgroundColor: "#0F0F14",
     paddingHorizontal: 20,
     paddingVertical: 14,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   logoImage: { width: 110, height: 26 },
   content: { padding: 20, paddingBottom: 40 },
-  backButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  backText: { color: '#7C3AED', marginLeft: 4, fontWeight: '600' },
-  title: { fontSize: 22, fontWeight: 'bold', color: '#111827', marginBottom: 6 },
-  subtitle: { fontSize: 13, color: '#6B7280', marginBottom: 18 },
+  backButton: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
+  backText: { color: "#7C3AED", marginLeft: 4, fontWeight: "600" },
+  title: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#111827",
+    marginBottom: 6,
+  },
+  subtitle: { fontSize: 13, color: "#6B7280", marginBottom: 18 },
   card: {
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderRadius: 16,
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: "#E5E7EB",
   },
-  cardTitle: { fontSize: 17, fontWeight: 'bold', color: '#111827', marginBottom: 14 },
-  label: { fontSize: 12, color: '#6B7280', marginTop: 10, marginBottom: 4 },
-  valueBold: { fontSize: 14, fontWeight: 'bold', color: '#111827' },
+  cardTitle: {
+    fontSize: 17,
+    fontWeight: "bold",
+    color: "#111827",
+    marginBottom: 14,
+  },
+  label: { fontSize: 12, color: "#6B7280", marginTop: 10, marginBottom: 4 },
+  valueBold: { fontSize: 14, fontWeight: "bold", color: "#111827" },
   input: {
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: "#E5E7EB",
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
-    color: '#111827',
+    color: "#111827",
   },
-  rowGap: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  rowGap: { flexDirection: "row", gap: 10, marginBottom: 12 },
   methodOption: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: "#E5E7EB",
     borderRadius: 10,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   methodOptionSelected: {
-    borderColor: '#7C3AED',
-    backgroundColor: '#F5F3FF',
+    borderColor: "#7C3AED",
+    backgroundColor: "#F5F3FF",
   },
-  methodOptionText: { fontSize: 13, fontWeight: '600', color: '#111827' },
+  methodOptionText: { fontSize: 13, fontWeight: "600", color: "#111827" },
   pixBox: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: "#F9FAFB",
     borderRadius: 10,
     padding: 14,
     marginTop: 4,
   },
-  pixTitle: { fontSize: 13, fontWeight: 'bold', color: '#111827', marginBottom: 4 },
-  pixDesc: { fontSize: 12, color: '#6B7280' },
-  helperText: { fontSize: 11, color: '#9CA3AF', marginTop: 10, lineHeight: 15 },
-  checkboxContainer: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
-  checkboxLabel: { fontSize: 12, color: '#4B5563', marginLeft: 8, flex: 1 },
+  pixTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#111827",
+    marginBottom: 4,
+  },
+  pixDesc: { fontSize: 12, color: "#6B7280" },
+  helperText: { fontSize: 11, color: "#9CA3AF", marginTop: 10, lineHeight: 15 },
+  checkboxContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 14,
+  },
+  checkboxLabel: { fontSize: 12, color: "#4B5563", marginLeft: 8, flex: 1 },
   primaryButton: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: "#7C3AED",
     paddingVertical: 14,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 4,
   },
-  primaryButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
-  bottomNav: {
-    backgroundColor: '#0F0F14',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-  },
+  primaryButtonText: { color: "#FFF", fontWeight: "bold", fontSize: 15 },
   drawerOverlay: {
     flex: 1,
-    flexDirection: 'row',
-    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    flexDirection: "row",
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
   },
   drawerBackdrop: {
     flex: 1,
   },
   drawerPanel: {
     width: 265,
-    backgroundColor: '#FFFFFF',
-    height: '100%',
+    backgroundColor: "#FFFFFF",
+    height: "100%",
     borderLeftWidth: 1,
-    borderLeftColor: '#E5E7EB',
+    borderLeftColor: "#E5E7EB",
   },
   drawerSection: {
     paddingHorizontal: 22,
@@ -526,8 +756,8 @@ const styles = StyleSheet.create({
   },
   drawerSectionTitle: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: "800",
+    color: "#111827",
     marginBottom: 14,
   },
   drawerLink: {
@@ -535,12 +765,20 @@ const styles = StyleSheet.create({
   },
   drawerLinkText: {
     fontSize: 15,
-    fontWeight: '400',
-    color: '#374151',
+    fontWeight: "400",
+    color: "#374151",
   },
   drawerDivider: {
     height: 1,
-    backgroundColor: '#D1D5DB',
-    width: '100%',
+    backgroundColor: "#D1D5DB",
+    width: "100%",
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryButtonDisabled: {
+    opacity: 0.6,
   },
 });

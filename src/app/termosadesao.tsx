@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BarraInferior } from '../components/BarraInferior';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -138,36 +139,7 @@ export default function TermosCondicoesScreen() {
       </ScrollView>
 
       {/* Barra inferior */}
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="home" size={22} color="#7C3AED" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/equipamentos')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="barbell-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/explore')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="stats-chart-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => router.push('/')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="person-outline" size={22} color="#E5E7EB" />
-        </TouchableOpacity>
-      </View>
+      <BarraInferior />
 
       {/* Barra lateral abrindo pela direita */}
       <Modal
@@ -395,16 +367,6 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontSize: 14,
     fontWeight: '700',
-  },
-  bottomBar: {
-    height: 54,
-    backgroundColor: '#111113',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  bottomTab: {
-    padding: 8,
   },
   drawerOverlay: {
     flex: 1,
